@@ -1,0 +1,3242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>small talk gacha 無料</title>
+  <!-- ホーム画面アプリ設定（iPad「ホーム画面に追加」用） -->
+  <meta name="apple-mobile-web-app-title" content="マサガチャ">
+  <meta name="application-name" content="マサガチャ">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#fbf4e6">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!-- Tailwind CSS の読み込み -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (温かみのある丸ゴシック＆手描き風フォント) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Yomogi&display=swap" rel="stylesheet">
+
+  <style>
+    /* 全体の温かみのある水彩紙・手描き絵本スタイル */
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #f4ebd8;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+    /* iPad: 入力欄は文字選択・入力できるようにする */
+    input, textarea {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    /* iPad: 連続タップでのズームを防ぐ */
+    button, a, label, #handle-button {
+      touch-action: manipulation;
+    }
+
+    /* 水彩画用紙の微細なテクスチャオーバーレイ */
+    .watercolor-paper-texture {
+      background-image:
+        radial-gradient(rgba(110, 78, 44, 0.05) 1px, transparent 0),
+        radial-gradient(rgba(255, 252, 240, 0.55) 1.5px, transparent 0);
+      background-size: 16px 16px, 27px 27px;
+      background-position: 0 0, 8px 10px;
+    }
+
+    .font-handwriting {
+      font-family: 'Yomogi', 'M PLUS Rounded 1c', cursive, sans-serif;
+    }
+
+    /* Gペン風の細く温かいセピアインク線枠 */
+    .sketch-border {
+      border: 2px solid #593e25;
+      box-shadow: 2px 3px 0px rgba(89, 62, 37, 0.16);
+    }
+
+    /* ガラスケース内のカプセルがシャカシャカ揺れるアニメーション */
+    @keyframes shake-capsule {
+      0%, 100% { transform: translate(0px, 0px); }
+      20% { transform: translate(-4px, -11px); }
+      40% { transform: translate(5px, -15px); }
+      60% { transform: translate(-3px, -6px); }
+      80% { transform: translate(4px, -10px); }
+    }
+    .is-shaking .svg-dome-capsule {
+      animation: shake-capsule 0.42s ease-in-out infinite;
+    }
+
+    /* ハンドルが360度回転するアニメーション（SVG中心基準） */
+    @keyframes crank-turn-svg {
+      0% { transform: rotate(0deg); }
+      30% { transform: rotate(110deg); }
+      45% { transform: rotate(100deg); }
+      80% { transform: rotate(365deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .animate-crank-svg {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: crank-turn-svg 0.85s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* 取り出し口トレイにカプセルがコロンと転がり出るアニメーション */
+    @keyframes drop-roll-svg {
+      0% { transform: translate(-18px, -32px) scale(0.55) rotate(-140deg); opacity: 0; }
+      45% { transform: translate(4px, 4px) scale(1.04) rotate(20deg); opacity: 1; }
+      70% { transform: translate(10px, -4px) scale(0.98) rotate(110deg); opacity: 1; }
+      100% { transform: translate(14px, 2px) scale(1) rotate(180deg); opacity: 1; }
+    }
+    .animate-drop-svg {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: drop-roll-svg 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 開封時の後光（木漏れ日サンバースト）回転 */
+    @keyframes spin-slow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-sunburst {
+      animation: spin-slow 16s linear infinite;
+    }
+
+    /* アイテム出現時のポップアップ */
+    @keyframes pop-reveal {
+      0% { transform: scale(0.25) translateY(25px); opacity: 0; }
+      65% { transform: scale(1.08) translateY(-4px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-reveal {
+      animation: pop-reveal 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* カプセルが上下にパカッと開く演出 */
+    @keyframes cap-top-open {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(-90px) translateX(-30px) rotate(-35deg); opacity: 0; }
+    }
+    @keyframes cap-bottom-open {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(90px) translateX(30px) rotate(35deg); opacity: 0; }
+    }
+    .open-top { animation: cap-top-open 0.5s ease-out forwards; }
+    .open-bottom { animation: cap-bottom-open 0.5s ease-out forwards; }
+
+    /* ふわふわ浮遊アニメーション（森の精霊装飾用） */
+    @keyframes float-gentle {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+    .animate-float {
+      animation: float-gentle 3.8s ease-in-out infinite;
+    }
+
+    /* 木漏れ日の中を漂う光の粒子（ジブリ風の空気感） */
+    @keyframes dust-mote-drift {
+      0%, 100% { transform: translate(0px, 0px) scale(0.9); opacity: 0.25; }
+      35% { transform: translate(8px, -12px) scale(1.15); opacity: 0.85; }
+      70% { transform: translate(-5px, -22px) scale(1); opacity: 0.55; }
+    }
+    .animate-dust {
+      animation: dust-mote-drift 6.5s ease-in-out infinite;
+    }
+
+    /* ツタの葉っぱが微風にそよぐアニメーション */
+    @keyframes leaf-sway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(3.5deg); }
+    }
+    .animate-leaf {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: leaf-sway 4.4s ease-in-out infinite;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(120, 85, 50, 0.08); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(120, 85, 50, 0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(120, 85, 50, 0.45); }
+
+    /* ========================================================= */
+    /* iPad 縦向き・横向きレイアウト調整                          */
+    /* ========================================================= */
+    /* ガチャ本体の大きさを画面の高さに合わせ、スクロールなしで「ガチャを回す！」まで見えるようにする */
+    #main-layout .layout-machine-wrap {
+      max-width: min(500px, calc((100vh - 276px) * 0.82));
+      max-width: min(500px, calc((100svh - 276px) * 0.82));
+      min-width: min(300px, 100%);
+    }
+    /* 質問リストは画面の高さいっぱいまで使う */
+    #lineup-preview-grid {
+      max-height: max(15rem, calc(100vh - 330px));
+      max-height: max(15rem, calc(100svh - 330px));
+    }
+    /* 縦向き：ガチャを上に大きく、質問リストをその下に全幅で表示 */
+    @media (orientation: portrait) {
+      #main-layout > .layout-machine-col,
+      #main-layout > .layout-list-col {
+        grid-column: 1 / -1;
+      }
+      #main-layout > .layout-list-col {
+        position: static;
+        max-width: 48rem;
+        margin: 0 auto;
+      }
+      #main-layout .layout-machine-wrap {
+        max-width: min(560px, calc((100vh - 276px) * 0.82));
+        max-width: min(560px, calc((100svh - 276px) * 0.82));
+      }
+      #lineup-preview-grid {
+        max-height: 24rem;
+      }
+    }
+    /* 横向き（iPadの高さ）：左右を半分ずつにして質問文が切れにくくする */
+    @media (orientation: landscape) and (min-width: 900px) and (max-height: 1100px) and (hover: none) and (pointer: coarse) {
+      #main-layout > .layout-machine-col,
+      #main-layout > .layout-list-col {
+        grid-column: span 6 / span 6;
+      }
+    }
+    /* iPadサイズでは結果カード・詳細カードを少し大きく */
+    @media (min-width: 744px) {
+      #single-result-card { max-width: 30rem; }
+      #result-item-name { font-size: 2.4rem; line-height: 1.2; }
+      #item-detail-modal > div { max-width: 28rem; }
+      #detail-name { font-size: 1.85rem; line-height: 1.25; }
+    }
+    /* 結果カードなどを開いている間は、後ろに隠れた背景の飾りアニメーションを止めて iPad の負荷を下げる */
+    body:has(> div.fixed.inset-0.z-50.flex) .animate-dust,
+    body:has(> div.fixed.inset-0.z-50.flex) .animate-leaf,
+    body:has(> div.fixed.inset-0.z-50.flex) .animate-float {
+      animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-dust, .animate-leaf, .animate-float, .animate-sunburst { animation-play-state: paused; }
+    }
+    /* 結果カードの中身が後光の飾りに引っぱられてずれないようにする */
+    #single-result-card { overflow: clip; }
+    /* カードが画面より高いときはスクロールできるようにする */
+    #result-modal, #item-detail-modal, #confirm-modal, #transfer-modal {
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-[#47321d] flex flex-col relative watercolor-paper-texture">
+
+  <!-- ========================================================= -->
+  <!-- 背景の水彩背景美術風・柔らかな木漏れ日の雑貨屋さんイラスト -->
+  <!-- ========================================================= -->
+  <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
+    <svg class="w-full h-full object-cover" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+      <defs>
+        <filter id="watercolorWash" x="-12%" y="-12%" width="124%" height="124%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" result="noise"></feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+        </filter>
+        <filter id="bgHandSketch" x="-4%" y="-4%" width="108%" height="108%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="7" result="sketchNoise"></feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="sketchNoise" scale="2.4" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+        </filter>
+        <linearGradient id="woodFloor" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#d4aa78"></stop>
+          <stop offset="45%" stop-color="#c29460"></stop>
+          <stop offset="100%" stop-color="#a87948"></stop>
+        </linearGradient>
+        <linearGradient id="sunbeam" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fffef2" stop-opacity="0.58"></stop>
+          <stop offset="55%" stop-color="#fff8d6" stop-opacity="0.22"></stop>
+          <stop offset="100%" stop-color="#fff8d6" stop-opacity="0"></stop>
+        </linearGradient>
+      </defs>
+
+      <!-- 室内の温かみのある壁面の淡い水彩にじみ -->
+      <g filter="url(#watercolorWash)" opacity="0.55">
+        <ellipse cx="320" cy="240" rx="340" ry="210" fill="#fbf3df"></ellipse>
+        <ellipse cx="1120" cy="280" rx="360" ry="230" fill="#efe2c6"></ellipse>
+        <ellipse cx="720" cy="480" rx="460" ry="260" fill="#f7eed9"></ellipse>
+      </g>
+
+      <!-- 左上の木漏れ日が差し込む窓枠 -->
+      <g filter="url(#bgHandSketch)" opacity="0.86">
+        <rect x="24" y="42" width="276" height="236" rx="6" fill="#fcfaf0" stroke="#7d5836" stroke-width="2.2"></rect>
+        <rect x="36" y="54" width="252" height="212" rx="3" fill="#e4f2e8" stroke="#7d5836" stroke-width="1.5"></rect>
+        <!-- 窓の外の緑の葉影 -->
+        <g filter="url(#watercolorWash)" opacity="0.72">
+          <circle cx="90" cy="110" r="46" fill="#9ac98f"></circle>
+          <circle cx="155" cy="95" r="52" fill="#84b879"></circle>
+          <circle cx="225" cy="120" r="44" fill="#a8d49c"></circle>
+        </g>
+        <!-- 窓の格子桟 -->
+        <line x1="162" y1="54" x2="162" y2="266" stroke="#8c633e" stroke-width="4"></line>
+        <line x1="36" y1="160" x2="288" y2="160" stroke="#8c633e" stroke-width="4"></line>
+      </g>
+
+      <!-- 左の本棚と鉢植え（ジブリの森の工房・古い蔵書棚＆テラコッタ鉢） -->
+      <g filter="url(#bgHandSketch)" opacity="0.93">
+        <!-- 少し傾き・手彫り感のある古びた木製棚 -->
+        <path d="M16 530 Q162 526 310 531 L306 768 Q160 772 20 767 Z" fill="#b88756" stroke="#57391e" stroke-width="2.1" stroke-linejoin="round"></path>
+        <!-- 棚板の古びた木目と水彩の影 -->
+        <path d="M30 546 Q162 543 296 547 L294 640 Q160 644 32 639 Z" fill="#8f6137" stroke="#57391e" stroke-width="1.5"></path>
+        <path d="M32 652 Q162 649 298 653 L296 750 Q160 754 34 749 Z" fill="#855830" stroke="#57391e" stroke-width="1.5"></path>
+
+        <!-- 上段：革装丁の古書・魔導書風の分厚い本・ガラス瓶・巻物 -->
+        <g stroke="#4a2f18" stroke-width="1.4" stroke-linejoin="round">
+          <!-- 深緑の古書（背表紙に金色の線） -->
+          <path d="M42 566 L63 565 L64 639 L43 640 Z" fill="#5e8a64"></path>
+          <line x1="46" y1="576" x2="60" y2="576" stroke="#e6c473" stroke-width="1.2"></line>
+          <line x1="46" y1="628" x2="60" y2="628" stroke="#e6c473" stroke-width="1.2"></line>
+          <!-- テラコッタ赤茶の古書（少し傾き） -->
+          <polygon points="65,573 89,571 91,639 67,640" fill="#cf6d55"></polygon>
+          <!-- 黄金色の日誌・手帳 -->
+          <path d="M92 560 L111 559 L112 639 L93 640 Z" fill="#e3be62"></path>
+          <!-- 青灰色の古い図鑑 -->
+          <path d="M113 570 L136 569 L137 639 L114 640 Z" fill="#6b93a8"></path>
+          <!-- 横積みの古書2冊（右寄り） -->
+          <rect x="218" y="618" width="66" height="10" rx="2" fill="#9c6b43"></rect>
+          <rect x="223" y="607" width="58" height="10" rx="2" fill="#d9b466"></rect>
+          <!-- 棚板からこぼれる小さなツタ -->
+          <path d="M142 640 Q152 654 146 668" stroke="#5a854b" stroke-width="1.8" fill="none"></path>
+          <ellipse cx="148" cy="656" rx="5" ry="2.8" transform="rotate(28 148 656)" fill="#7bb068" stroke="#47663b" stroke-width="1"></ellipse>
+        </g>
+
+        <!-- 下段：アンティークの大きなガラス瓶・木箱・小さな森の精霊 -->
+        <g stroke="#4a2f18" stroke-width="1.4" stroke-linejoin="round">
+          <!-- コルク栓の薬草ガラス瓶 -->
+          <path d="M52 695 L78 695 L81 749 L49 749 Z" fill="#b8ded8" opacity="0.82"></path>
+          <rect x="59" y="684" width="12" height="11" rx="2" fill="#9ec7c0"></rect>
+          <rect x="58" y="677" width="14" height="8" rx="2" fill="#c79763"></rect>
+          <!-- 光る木の実・ハーブが入った瓶の中身 -->
+          <circle cx="62" cy="734" r="5" fill="#7cb066"></circle>
+          <circle cx="71" cy="728" r="4.2" fill="#e89458"></circle>
+          <circle cx="66" cy="718" r="3.5" fill="#f5d76e"></circle>
+
+          <!-- 木箱 -->
+          <rect x="92" y="704" width="66" height="45" rx="3" fill="#b58352"></rect>
+          <line x1="92" y1="720" x2="158" y2="720" stroke="#694626" stroke-width="1.2"></line>
+          <line x1="92" y1="735" x2="158" y2="735" stroke="#694626" stroke-width="1.2"></line>
+
+          <!-- 下段にひょっこり座る小さな丸い精霊 -->
+          <g transform="translate(178, 712)">
+            <ellipse cx="14" cy="20" rx="12" ry="11" fill="#aba8a0"></ellipse>
+            <ellipse cx="14" cy="23" rx="8" ry="7.5" fill="#faf4e6" stroke="none"></ellipse>
+            <circle cx="10.5" cy="17" r="2.2" fill="#fff"></circle>
+            <circle cx="10.8" cy="17" r="1" fill="#241b13" stroke="none"></circle>
+            <circle cx="17.5" cy="17" r="2.2" fill="#fff"></circle>
+            <circle cx="17.2" cy="17" r="1" fill="#241b13" stroke="none"></circle>
+          </g>
+        </g>
+
+        <!-- 左棚の上のテラコッタ鉢と丸い森の樹冠（ジブリ風） -->
+        <path d="M90 490 L150 490 L142 531 L98 531 Z" fill="#d9845a" stroke="#57391e" stroke-width="1.7"></path>
+        <rect x="86" y="485" width="68" height="7" rx="2" fill="#e39268" stroke="#57391e" stroke-width="1.5"></rect>
+        <g filter="url(#ghibliWatercolor)">
+          <circle cx="100" cy="470" r="17" fill="#6ea366"></circle>
+          <circle cx="140" cy="472" r="17" fill="#6ea366"></circle>
+          <circle cx="120" cy="452" r="20" fill="#82ba78"></circle>
+          <circle cx="110" cy="446" r="12" fill="#99cf8c" opacity="0.75"></circle>
+        </g>
+        <circle cx="103" cy="454" r="7.5" fill="#eb7363" stroke="#4a2f18" stroke-width="1.1"></circle>
+        <circle cx="135" cy="452" r="7.5" fill="#eb7363" stroke="#4a2f18" stroke-width="1.1"></circle>
+        <circle cx="120" cy="466" r="6.5" fill="#f28777" stroke="#4a2f18" stroke-width="1.1"></circle>
+      </g>
+
+      <!-- 右側のペンダントランプ＆ジブリ風の博物学・古書棚 -->
+      <g filter="url(#bgHandSketch)" opacity="0.93">
+        <!-- 真鍮ペンダントランプ -->
+        <line x1="1185" y1="36" x2="1185" y2="115" stroke="#57391e" stroke-width="2.1"></line>
+        <path d="M1152 142 Q1185 104 1218 142 Z" fill="#e8b361" stroke="#57391e" stroke-width="1.9" stroke-linejoin="round"></path>
+        <circle cx="1185" cy="147" r="9" fill="#fffbe0" stroke="#57391e" stroke-width="1.3"></circle>
+        <circle cx="1185" cy="147" r="52" fill="#fff7b8" opacity="0.48"></circle>
+
+        <!-- 高い木製書架（古びた木肌と陰影） -->
+        <path d="M1140 212 Q1282 208 1424 213 L1420 774 Q1280 778 1144 773 Z" fill="#b88756" stroke="#57391e" stroke-width="2.1" stroke-linejoin="round"></path>
+        <path d="M1156 232 Q1282 229 1408 233 L1406 368 Q1280 372 1158 367 Z" fill="#8f6137" stroke="#57391e" stroke-width="1.5"></path>
+        <path d="M1156 384 Q1282 381 1408 385 L1406 530 Q1280 534 1158 529 Z" fill="#875930" stroke="#57391e" stroke-width="1.5"></path>
+        <path d="M1156 546 Q1282 543 1408 547 L1406 744 Q1280 748 1158 743 Z" fill="#7d522b" stroke="#57391e" stroke-width="1.5"></path>
+
+        <!-- 上段：色とりどりの古書＆アンティークの小さな真鍮時計 -->
+        <g stroke="#4a2f18" stroke-width="1.4" stroke-linejoin="round">
+          <rect x="1170" y="294" width="20" height="74" rx="2" fill="#6b93a8"></rect>
+          <rect x="1192" y="286" width="22" height="82" rx="2" fill="#cf7259"></rect>
+          <rect x="1216" y="302" width="18" height="66" rx="2" fill="#e0b85c"></rect>
+          <rect x="1265" y="276" width="21" height="92" rx="2" fill="#689968"></rect>
+          <rect x="1288" y="283" width="23" height="85" rx="2" fill="#d9755b"></rect>
+          <rect x="1313" y="271" width="25" height="97" rx="2" fill="#6d98b0"></rect>
+          <!-- 棚の上段右に置かれた小さな置き時計 -->
+          <circle cx="1366" cy="348" r="14" fill="#f7e09c"></circle>
+          <circle cx="1366" cy="348" r="10.5" fill="#fffdf5" stroke-width="1.1"></circle>
+          <path d="M1366 348 L1366 342 M1366 348 L1371 350" stroke="#4a2f18" stroke-width="1.4" stroke-linecap="round"></path>
+        </g>
+
+        <!-- 中段：植物標本（押し花フレーム）＆小さな森の精霊たち -->
+        <g stroke="#4a2f18" stroke-width="1.4" stroke-linejoin="round">
+          <!-- 押し花額縁 -->
+          <rect x="1172" y="406" width="54" height="68" rx="4" fill="#d9b37e"></rect>
+          <rect x="1179" y="413" width="40" height="54" rx="2" fill="#faf5e8"></rect>
+          <path d="M1199 458 Q1198 436 1199 422" stroke="#5d8a4e" stroke-width="1.6" fill="none"></path>
+          <ellipse cx="1192" cy="434" rx="6" ry="3.5" transform="rotate(-30 1192 434)" fill="#7bb068" stroke="#47663b" stroke-width="1"></ellipse>
+          <ellipse cx="1206" cy="430" rx="6" ry="3.5" transform="rotate(30 1206 430)" fill="#7bb068" stroke="#47663b" stroke-width="1"></ellipse>
+          <circle cx="1199" cy="421" r="4.5" fill="#f2d06b" stroke="#c4942b" stroke-width="1"></circle>
+
+          <!-- 中段に並ぶ古書 -->
+          <rect x="1240" y="446" width="22" height="84" rx="2" fill="#82a878"></rect>
+          <rect x="1264" y="454" width="20" height="76" rx="2" fill="#c96b53"></rect>
+
+          <!-- 中段の小さな白い精霊と毛玉の精霊 -->
+          <g transform="translate(1306, 488)">
+            <ellipse cx="13" cy="22" rx="6.5" ry="9" fill="#faf8f2"></ellipse>
+            <circle cx="13" cy="10" r="7" fill="#faf8f2"></circle>
+            <circle cx="10.5" cy="9" r="1.4" fill="#2b2118" stroke="none"></circle>
+            <circle cx="15.5" cy="10" r="1.2" fill="#2b2118" stroke="none"></circle>
+            <ellipse cx="13" cy="13" rx="1.3" ry="1.8" fill="#2b2118" stroke="none"></ellipse>
+          </g>
+          <g transform="translate(1344, 504)">
+            <circle cx="11" cy="13" r="8.5" fill="#2b2420"></circle>
+            <path d="M3 9 L1 7 M19 9 L21 7 M11 4 L11 2" stroke="#2b2420" stroke-width="1.3"></path>
+            <circle cx="8.5" cy="12" r="2.2" fill="#fff" stroke="none"></circle>
+            <circle cx="8.8" cy="12" r="1" fill="#1a1412" stroke="none"></circle>
+            <circle cx="13.5" cy="12" r="2.2" fill="#fff" stroke="none"></circle>
+            <circle cx="13.2" cy="12" r="1" fill="#1a1412" stroke="none"></circle>
+          </g>
+        </g>
+
+        <!-- 下段：大きな古書・木箱・小さなランタン -->
+        <g stroke="#4a2f18" stroke-width="1.4" stroke-linejoin="round">
+          <rect x="1174" y="618" width="28" height="126" rx="3" fill="#6b8ea3"></rect>
+          <rect x="1204" y="604" width="32" height="140" rx="3" fill="#c76850"></rect>
+          <rect x="1238" y="626" width="26" height="118" rx="3" fill="#d9b25f"></rect>
+          <!-- アンティークの小さな吊りランタン -->
+          <path d="M1318 686 L1346 686 L1342 738 L1322 738 Z" fill="#fff5c4" opacity="0.88"></path>
+          <path d="M1314 686 Q1332 670 1350 686 Z" fill="#b88756"></path>
+          <circle cx="1332" cy="712" r="7" fill="#ffe680" stroke="none" opacity="0.85"></circle>
+        </g>
+
+        <!-- 本棚の上のアンティーク地球儀＆這うツタ -->
+        <circle cx="1210" cy="186" r="18" fill="#8bb8b0" stroke="#4a2f18" stroke-width="1.6"></circle>
+        <path d="M1196 178 Q1208 184 1218 175 M1200 194 Q1212 190 1222 196" stroke="#6c9c58" stroke-width="3.2" stroke-linecap="round"></path>
+        <path d="M1210 204 L1210 212 M1200 212 L1220 212" stroke="#4a2f18" stroke-width="2"></path>
+        <g class="animate-leaf" stroke="#4a2f18" stroke-width="1.2">
+          <path d="M1144 214 Q1132 238 1138 264" stroke="#5a854b" stroke-width="1.6" fill="none"></path>
+          <ellipse cx="1135" cy="232" rx="6" ry="3.2" transform="rotate(-25 1135 232)" fill="#7bb068"></ellipse>
+          <ellipse cx="1141" cy="248" rx="6" ry="3.2" transform="rotate(25 1141 248)" fill="#8ec27c"></ellipse>
+        </g>
+      </g>
+
+      <!-- 木の板張り床 -->
+      <rect x="0" y="685" width="1440" height="215" fill="url(#woodFloor)" stroke="#755233" stroke-width="2"></rect>
+      <g stroke="#966a3f" stroke-width="1.4" opacity="0.48">
+        <line x1="210" y1="685" x2="50" y2="900"></line>
+        <line x1="450" y1="685" x2="340" y2="900"></line>
+        <line x1="720" y1="685" x2="720" y2="900"></line>
+        <line x1="990" y1="685" x2="1100" y2="900"></line>
+        <line x1="1230" y1="685" x2="1390" y2="900"></line>
+      </g>
+
+      <!-- 窓から差し込む柔らかな木漏れ日 -->
+      <polygon points="30,66 295,66 980,900 160,900" fill="url(#sunbeam)"></polygon>
+      <polygon points="80,66 240,66 640,900 260,900" fill="url(#sunbeam)" opacity="0.65"></polygon>
+
+      <!-- 光の帯の中をふわふわ舞う光の粒子（ジブリ風の空気感） -->
+      <g fill="#fffef0">
+        <circle class="animate-dust" cx="180" cy="240" r="3.5" style="animation-delay: 0s;"></circle>
+        <circle class="animate-dust" cx="260" cy="340" r="2.5" style="animation-delay: 1.2s;"></circle>
+        <circle class="animate-dust" cx="340" cy="430" r="4" style="animation-delay: 2.5s;"></circle>
+        <circle class="animate-dust" cx="220" cy="510" r="2.8" style="animation-delay: 3.1s;"></circle>
+        <circle class="animate-dust" cx="430" cy="560" r="3.2" style="animation-delay: 0.8s;"></circle>
+        <circle class="animate-dust" cx="310" cy="640" r="2.4" style="animation-delay: 4.0s;"></circle>
+        <circle class="animate-dust" cx="510" cy="690" r="3.6" style="animation-delay: 1.9s;"></circle>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ヘッダーナビゲーション（森の木のぬくもり風） -->
+  <header class="bg-[#fbf4e6]/95 backdrop-blur-md border-b-2 border-[#6b4c2e] sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- ロゴ -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#85b580] to-[#5e8f59] flex items-center justify-center text-white text-xl shadow-sm border-2 border-[#593e25]">
+          🌿
+        </div>
+        <div>
+          <h1 id="header-app-title" class="text-lg sm:text-xl font-black tracking-tight text-[#47321d] leading-none">新しいガチャ</h1>
+          <p id="header-app-subtitle" class="text-[11px] font-bold text-[#527849] mt-0.5">small talk gacha 無料（全1種）</p>
+        </div>
+      </div>
+
+      <!-- 右側コントロール -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button id="btn-open-gsite-export" type="button" title="Googleサイトに貼り付けるだけで生徒用Webページが作れるコードを書き出します" class="flex items-center gap-1.5 bg-[#4a85a8] hover:bg-[#3b6e8c] active:scale-95 text-[#fffdf7] font-extrabold text-xs sm:text-sm px-3 sm:px-3.5 py-2 rounded-full sketch-border transition cursor-pointer">
+          <span>🌐</span>
+          <span>Googleサイト用エクスポート</span>
+        </button>
+
+        <button id="btn-quick-save" type="button" title="現在のガチャを独立したHTMLファイルとして保存（生徒モードで保存されます）" class="flex items-center gap-1.5 bg-[#5c8656] hover:bg-[#4b7046] active:scale-95 text-[#fffdf7] font-extrabold text-xs sm:text-sm px-3 sm:px-3.5 py-2 rounded-full sketch-border transition cursor-pointer">
+          <span>💾</span>
+          <span>ファイル保存</span>
+        </button>
+
+        <button id="btn-open-edit" type="button" class="flex items-center gap-1.5 bg-[#e39c52] hover:bg-[#d1893e] active:scale-95 text-[#fffdf7] font-extrabold text-xs sm:text-sm px-3 sm:px-3.5 py-2 rounded-full sketch-border transition cursor-pointer">
+          <span>✏️</span>
+          <span>質問をつくる・編集</span>
+        </button>
+
+        <button id="btn-open-transfer" type="button" class="flex items-center gap-1.5 bg-[#7a8fa6] hover:bg-[#657991] active:scale-95 text-[#fffdf7] font-extrabold text-xs sm:text-sm px-3 sm:px-3.5 py-2 rounded-full sketch-border transition cursor-pointer">
+          <span>🎁</span>
+          <span>人にわたす</span>
+        </button>
+
+        <button id="btn-mute" type="button" title="効果音のオン/オフ" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#efe3cc] hover:bg-[#e5d3b3] active:scale-95 border-2 border-[#593e25] flex items-center justify-center text-lg transition cursor-pointer" aria-label="サウンド切り替え">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6 flex flex-col items-center relative z-10">
+
+    <!-- 保存済みガチャ切り替えタブバー -->
+    <div class="w-full max-w-3xl mb-3">
+      <div class="flex items-center gap-2 overflow-x-auto pb-1.5 px-1" id="saved-machines-bar"></div>
+    </div>
+
+    <!-- ガチャマシン＆ラインナップエリア -->
+    <div id="main-layout" class="w-full grid grid-cols-12 gap-3 sm:gap-5 items-start">
+
+      <!-- 左側：手描きイラストガチャ -->
+      <div class="layout-machine-col col-span-6 sm:col-span-6 lg:col-span-7 flex flex-col items-center">
+
+        <div class="layout-machine-wrap w-full max-w-[460px] sm:max-w-[500px] flex flex-col items-center">
+
+          <!-- 正面アングル・手描き水彩＆Gペンインク線のガチャマシンSVG -->
+          <div id="gacha-machine-body" class="relative w-full drop-shadow-[0_12px_20px_rgba(75,50,24,0.22)]">
+            <svg id="gacha-illustrated-svg" viewBox="0 0 440 535" class="w-full h-auto overflow-visible" fill="none">
+              <defs>
+                <!-- Gペン・鉛筆の手描き揺らぎフィルター（ジブリ原画タッチ） -->
+                <filter id="ghibliHandInk" x="-4%" y="-4%" width="108%" height="108%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.036" numOctaves="2" seed="11" result="inkNoise"></feTurbulence>
+                  <feDisplacementMap in="SourceGraphic" in2="inkNoise" scale="2.2" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+                </filter>
+                <!-- 水彩のやわらかい筆致フィルター -->
+                <filter id="ghibliWatercolor" x="-6%" y="-6%" width="112%" height="112%">
+                  <feTurbulence type="fractalNoise" baseFrequency="0.024" numOctaves="3" seed="5" result="wcNoise"></feTurbulence>
+                  <feDisplacementMap in="SourceGraphic" in2="wcNoise" scale="4.5" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+                </filter>
+                <!-- 木目の水彩グラデーション -->
+                <linearGradient id="woodLeftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#e3b682"></stop>
+                  <stop offset="52%" stop-color="#cca06e"></stop>
+                  <stop offset="100%" stop-color="#b3824f"></stop>
+                </linearGradient>
+                <linearGradient id="woodTopGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#f0d5ae"></stop>
+                  <stop offset="50%" stop-color="#e3bc8c"></stop>
+                  <stop offset="100%" stop-color="#d1a16e"></stop>
+                </linearGradient>
+                <!-- 温かみのあるアンティーク真鍮・クリームパネル -->
+                <linearGradient id="metalFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#f5eedf"></stop>
+                  <stop offset="50%" stop-color="#e3d7be"></stop>
+                  <stop offset="100%" stop-color="#cbbba0"></stop>
+                </linearGradient>
+                <!-- アンティーク真鍮（ブラス）の金属光沢 -->
+                <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f7e09c"></stop>
+                  <stop offset="50%" stop-color="#d6ad58"></stop>
+                  <stop offset="100%" stop-color="#a67a2b"></stop>
+                </linearGradient>
+                <!-- ガラスケースの淡い水彩反射 -->
+                <linearGradient id="glassPaneGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.74"></stop>
+                  <stop offset="45%" stop-color="#eef7f5" stop-opacity="0.28"></stop>
+                  <stop offset="100%" stop-color="#cfe3df" stop-opacity="0.45"></stop>
+                </linearGradient>
+                <!-- 虹色の手描き看板枠グラデーション -->
+                <linearGradient id="rainbowFrameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f2857c"></stop>
+                  <stop offset="25%" stop-color="#f5c667"></stop>
+                  <stop offset="50%" stop-color="#7bc989"></stop>
+                  <stop offset="75%" stop-color="#6ebce6"></stop>
+                  <stop offset="100%" stop-color="#c394eb"></stop>
+                </linearGradient>
+                <!-- 正面ガラスケース内のカプセル用クリップパス -->
+                <clipPath id="glassFrontClip">
+                  <rect x="76" y="106" width="204" height="162" rx="4"></rect>
+                </clipPath>
+              </defs>
+
+              <!-- 1. 下の木製テーブル（手描きペン線＆水彩の陰影） -->
+              <g filter="url(#ghibliHandInk)" stroke="#4f361e" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+                <rect x="68" y="456" width="24" height="76" fill="#bd8e5c"></rect>
+                <rect x="348" y="456" width="24" height="76" fill="#b38252"></rect>
+                <!-- テーブル天板下の水彩落ち影 -->
+                <rect x="68" y="458" width="304" height="7" fill="#7d5632" opacity="0.38" stroke="none"></rect>
+                <rect x="92" y="456" width="256" height="22" fill="#c79867"></rect>
+                <polygon points="52,434 388,434 394,444 46,444" fill="#e8c89e"></polygon>
+                <rect x="46" y="444" width="348" height="14" rx="2" fill="#cca06e"></rect>
+                <!-- 木の節と筆致 -->
+                <path d="M115 466 Q210 469 325 465 M78 482 Q81 505 77 526 M358 478 Q355 504 360 525" stroke="#855b33" stroke-width="1.2" opacity="0.6" fill="none"></path>
+              </g>
+
+              <!-- 2. ガチャマシン本体（正面アングル・手描き原画タッチ） -->
+              <g filter="url(#ghibliHandInk)" stroke="#4f361e" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+                <!-- 本体外枠（木製キャビネット正面） -->
+                <rect x="64" y="96" width="312" height="338" rx="5" fill="url(#woodLeftGrad)"></rect>
+
+                <!-- 水彩の木の陰影・年輪・木の節 -->
+                <g filter="url(#ghibliWatercolor)" stroke="none" opacity="0.38">
+                  <ellipse cx="145" cy="272" rx="68" ry="12" fill="#9c6c3e"></ellipse>
+                  <ellipse cx="315" cy="274" rx="45" ry="10" fill="#9c6c3e"></ellipse>
+                  <rect x="65" y="420" width="310" height="13" fill="#85582e"></rect>
+                </g>
+                <path d="M70 142 Q74 185 69 235 M370 136 Q366 195 371 258 M70 305 Q73 355 69 408 M246 285 Q244 350 247 418" stroke="#7d5530" stroke-width="1.3" opacity="0.62" fill="none"></path>
+                <!-- 小さな木の節（ふし） -->
+                <ellipse cx="70" cy="252" rx="2.5" ry="6" stroke="#7d5530" stroke-width="1.1" fill="#b3824f" opacity="0.7"></ellipse>
+                <ellipse cx="370" cy="342" rx="2.5" ry="5.5" stroke="#7d5530" stroke-width="1.1" fill="#b3824f" opacity="0.7"></ellipse>
+
+                <!-- アンティーク真鍮のコーナー金具＆リベット鋲 -->
+                <path d="M64 96 L84 96 L64 116 Z" fill="url(#brassGrad)"></path>
+                <circle cx="70" cy="102" r="1.2" fill="#593e25" stroke="none"></circle>
+                <path d="M376 96 L356 96 L376 116 Z" fill="url(#brassGrad)"></path>
+                <circle cx="370" cy="102" r="1.2" fill="#593e25" stroke="none"></circle>
+                <path d="M64 434 L84 434 L64 414 Z" fill="url(#brassGrad)"></path>
+                <circle cx="70" cy="428" r="1.2" fill="#593e25" stroke="none"></circle>
+                <path d="M376 434 L356 434 L376 414 Z" fill="url(#brassGrad)"></path>
+                <circle cx="370" cy="428" r="1.2" fill="#593e25" stroke="none"></circle>
+
+                <!-- 左上：正面の透明ガラスケース -->
+                <rect x="76" y="106" width="204" height="162" rx="4" fill="#e6dcc8"></rect>
+                <!-- ガラス奥の水彩グラデーション影 -->
+                <rect x="77" y="107" width="202" height="22" fill="#b5a58a" opacity="0.35" stroke="none"></rect>
+                <rect x="76" y="106" width="204" height="162" rx="4" fill="url(#glassPaneGrad)"></rect>
+
+                <!-- 左下：森の仲間たちが並んだ緑の木製パネル（手描き水彩の草むら陰影） -->
+                <rect x="76" y="278" width="166" height="144" rx="4" fill="#a7c99b" stroke="#4f361e" stroke-width="1.7"></rect>
+                <g filter="url(#ghibliWatercolor)" stroke="none" opacity="0.45">
+                  <ellipse cx="122" cy="396" rx="40" ry="18" fill="#7da672"></ellipse>
+                  <ellipse cx="195" cy="392" rx="42" ry="20" fill="#87b07b"></ellipse>
+                  <ellipse cx="155" cy="312" rx="52" ry="18" fill="#c3deb8"></ellipse>
+                </g>
+
+                <!-- 右側上部：看板マウント用メタル＆木枠パネル -->
+                <rect x="288" y="106" width="76" height="162" rx="4" fill="url(#metalFrontGrad)"></rect>
+
+                <!-- 右側下部：ハンドル・コイン口・取り出し口操作パネル -->
+                <rect x="250" y="278" width="114" height="144" rx="4" fill="url(#metalFrontGrad)"></rect>
+                <!-- パネル四隅のマイナスネジ（手描きディテール） -->
+                <circle cx="256" cy="284" r="2.2" fill="#c9ba9b" stroke="#593e25" stroke-width="1"></circle>
+                <circle cx="358" cy="284" r="2.2" fill="#c9ba9b" stroke="#593e25" stroke-width="1"></circle>
+                <circle cx="256" cy="416" r="2.2" fill="#c9ba9b" stroke="#593e25" stroke-width="1"></circle>
+                <circle cx="358" cy="416" r="2.2" fill="#c9ba9b" stroke="#593e25" stroke-width="1"></circle>
+
+                <!-- 天板（木製の屋根・正面） -->
+                <polygon points="62,88 378,88 384,96 56,96" fill="url(#woodTopGrad)"></polygon>
+                <rect x="56" y="96" width="328" height="10" rx="2" fill="#c99b69"></rect>
+                <path d="M90 101 Q180 103 275 100" stroke="#855b33" stroke-width="1" opacity="0.55" fill="none"></path>
+              </g>
+
+              <!-- 屋根の端に絡まる小さな森のツタと木の実 -->
+              <g class="animate-leaf" filter="url(#ghibliHandInk)" stroke="#446139" stroke-width="1.5" stroke-linecap="round">
+                <path d="M62 96 Q50 118 56 144 Q60 162 52 178" fill="none"></path>
+                <ellipse cx="51" cy="112" rx="6" ry="3.5" transform="rotate(-30 51 112)" fill="#78a668"></ellipse>
+                <ellipse cx="60" cy="128" rx="6" ry="3.5" transform="rotate(25 60 128)" fill="#8ec27c"></ellipse>
+                <ellipse cx="50" cy="148" rx="6" ry="3.5" transform="rotate(-25 50 148)" fill="#6d995e"></ellipse>
+                <circle cx="57" cy="162" r="2.6" fill="#e06558" stroke="#4f361e" stroke-width="1"></circle>
+                <circle cx="52" cy="166" r="2.2" fill="#e87d72" stroke="#4f361e" stroke-width="1"></circle>
+              </g>
+
+              <!-- 3. ガラスケース内のカプセル群 -->
+              <g id="dome-container" filter="url(#ghibliHandInk)">
+                <g id="dome-capsules-front" clip-path="url(#glassFrontClip)"></g>
+                <!-- ガラス表面の斜めハイライト線（水彩の白抜きタッチ） -->
+                <polygon points="90,110 116,110 92,262 78,262" fill="#ffffff" opacity="0.45" pointer-events="none"></polygon>
+                <polygon points="126,110 138,110 114,262 104,262" fill="#ffffff" opacity="0.30" pointer-events="none"></polygon>
+                <polygon points="244,110 258,110 236,262 224,262" fill="#ffffff" opacity="0.28" pointer-events="none"></polygon>
+              </g>
+
+              <!-- 4. 天板の上の森の仲間たち（ジブリ原画風の柔らかいペン線＆水彩陰影） -->
+              <g class="animate-float" filter="url(#ghibliHandInk)" stroke="#47301b" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+                <!-- グレーの森の精霊（左） -->
+                <g transform="translate(88, 30)">
+                  <path d="M16 18 L11 2 L24 15 Z" fill="#a6a39b"></path>
+                  <path d="M44 18 L49 2 L36 15 Z" fill="#a6a39b"></path>
+                  <path d="M30 16 C44 16, 53 26, 52 40 C51 53, 42 61, 30 61 C18 61, 9 53, 8 40 C7 26, 16 16, 30 16 Z" fill="#aba8a0"></path>
+                  <path d="M12 48 Q30 60 48 48 C44 57 37 60 30 60 C23 60 16 57 12 48 Z" fill="#8c8980" stroke="none" opacity="0.55"></path>
+                  <ellipse cx="30" cy="43" rx="15" ry="14" fill="#faf4e6" stroke="none"></ellipse>
+                  <path d="M21 38 L24.5 35 L27.5 38 M28 37 L31 34 L34 37 M34.5 38 L37.5 35 L40.5 38" stroke="#66635b" stroke-width="1.7" fill="none"></path>
+                  <circle cx="20.5" cy="24" r="3.6" fill="#fff"></circle>
+                  <circle cx="21" cy="24" r="1.6" fill="#241b13" stroke="none"></circle>
+                  <circle cx="20" cy="23" r="0.7" fill="#fff" stroke="none"></circle>
+                  <circle cx="39.5" cy="24" r="3.6" fill="#fff"></circle>
+                  <circle cx="39" cy="24" r="1.6" fill="#241b13" stroke="none"></circle>
+                  <circle cx="38.2" cy="23" r="0.7" fill="#fff" stroke="none"></circle>
+                  <ellipse cx="30" cy="26" rx="2.8" ry="1.5" fill="#47301b"></ellipse>
+                  <path d="M10 27 L4 26 M10 30 L5 31 M50 27 L56 26 M50 30 L55 31" stroke="#47301b" stroke-width="1.2"></path>
+                  <path d="M30 16 L30 8" stroke="#446139" stroke-width="1.6"></path>
+                  <ellipse cx="35.5" cy="8.5" rx="7" ry="3.8" transform="rotate(-18 35.5 8.5)" fill="#7cb36b" stroke="#446139" stroke-width="1.3"></ellipse>
+                  <path d="M31 10 L40 7" stroke="#446139" stroke-width="0.9"></path>
+                </g>
+
+                <!-- 黒猫（中央左・リボンと丸い瞳） -->
+                <g transform="translate(154, 38)">
+                  <path d="M10 18 L7 4 L18 14 Z" fill="#3d393a"></path>
+                  <path d="M30 18 L33 4 L22 14 Z" fill="#3d393a"></path>
+                  <path d="M31 44 Q43 35 39 23" stroke="#3d393a" stroke-width="3.6" fill="none"></path>
+                  <ellipse cx="20" cy="36" rx="10" ry="13" fill="#3d393a"></ellipse>
+                  <circle cx="20" cy="20" r="9.8" fill="#3d393a"></circle>
+                  <circle cx="16.2" cy="19" r="2.7" fill="#fff" stroke="none"></circle>
+                  <circle cx="16.4" cy="19" r="1.2" fill="#1a1513" stroke="none"></circle>
+                  <circle cx="23.8" cy="19" r="2.7" fill="#fff" stroke="none"></circle>
+                  <circle cx="23.6" cy="19" r="1.2" fill="#1a1513" stroke="none"></circle>
+                  <path d="M13 29 Q20 33 27 29" stroke="#e06558" stroke-width="2.5" fill="none"></path>
+                </g>
+
+                <!-- 小さな丸い精霊 -->
+                <g transform="translate(202, 54)">
+                  <ellipse cx="14" cy="20" rx="11" ry="10" fill="#f29b4b"></ellipse>
+                  <circle cx="10" cy="19" r="2.3" fill="#fff" stroke="none"></circle>
+                  <circle cx="10" cy="19" r="1.1" fill="#2b1b12" stroke="none"></circle>
+                  <circle cx="18" cy="19" r="2.3" fill="#fff" stroke="none"></circle>
+                  <circle cx="18" cy="19" r="1.1" fill="#2b1b12" stroke="none"></circle>
+                </g>
+
+                <!-- 火の精霊（ゆらめく炎の輪郭） -->
+                <g transform="translate(234, 36)">
+                  <path d="M19 2 C27 11, 35 20, 31 33 C29 41, 9 41, 7 33 C4 20, 12 11, 19 2 Z" fill="#f58b3d"></path>
+                  <path d="M19 12 C23 19, 26 25, 25 33 C23 37, 15 37, 13 33 C12 25, 15 19, 19 12 Z" fill="#fcdb62" stroke="none"></path>
+                  <circle cx="15" cy="26" r="2.6" fill="#fff" stroke="none"></circle>
+                  <circle cx="15" cy="26" r="1.2" fill="#2b1b12" stroke="none"></circle>
+                  <circle cx="23" cy="26" r="2.6" fill="#fff" stroke="none"></circle>
+                  <circle cx="23" cy="26" r="1.2" fill="#2b1b12" stroke="none"></circle>
+                </g>
+
+                <!-- 青い猫 -->
+                <g transform="translate(276, 50)">
+                  <path d="M8 14 L6 4 L14 11 Z" fill="#6b969e"></path>
+                  <path d="M24 14 L26 4 L18 11 Z" fill="#6b969e"></path>
+                  <ellipse cx="16" cy="25" rx="9" ry="10" fill="#6b969e"></ellipse>
+                  <circle cx="16" cy="15" r="8" fill="#6b969e"></circle>
+                  <circle cx="13" cy="14" r="2.1" fill="#fff" stroke="none"></circle>
+                  <circle cx="13" cy="14" r="1" fill="#1f1a18" stroke="none"></circle>
+                  <circle cx="19" cy="14" r="2.1" fill="#fff" stroke="none"></circle>
+                  <circle cx="19" cy="14" r="1" fill="#1f1a18" stroke="none"></circle>
+                </g>
+
+                <!-- 白い森の精霊 -->
+                <g transform="translate(314, 52)">
+                  <ellipse cx="13" cy="22" rx="6.5" ry="8.5" fill="#faf8f2"></ellipse>
+                  <circle cx="13" cy="10" r="7" fill="#faf8f2"></circle>
+                  <circle cx="10.5" cy="9" r="1.4" fill="#2b2118" stroke="none"></circle>
+                  <circle cx="15.5" cy="10" r="1.2" fill="#2b2118" stroke="none"></circle>
+                  <ellipse cx="13" cy="13" rx="1.3" ry="1.8" fill="#2b2118" stroke="none"></ellipse>
+                </g>
+
+                <!-- ふわふわ真っ黒な毛玉の精霊（天板右端） -->
+                <g transform="translate(342, 62)">
+                  <circle cx="12" cy="14" r="9.5" fill="#2b2420"></circle>
+                  <path d="M3 10 L1 8 M21 10 L23 8 M4 19 L2 21 M20 19 L22 21 M12 4 L12 2" stroke="#2b2420" stroke-width="1.4"></path>
+                  <circle cx="9" cy="13" r="2.5" fill="#fff" stroke="none"></circle>
+                  <circle cx="9.3" cy="13" r="1.1" fill="#1a1412" stroke="none"></circle>
+                  <circle cx="15" cy="13" r="2.5" fill="#fff" stroke="none"></circle>
+                  <circle cx="14.7" cy="13" r="1.1" fill="#1a1412" stroke="none"></circle>
+                </g>
+              </g>
+
+              <!-- 5. 左下緑パネル内のキャラクターイラスト（手描きペン線＆水彩陰影） -->
+              <g filter="url(#ghibliHandInk)" stroke="#47301b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+                <g transform="translate(88, 344)">
+                  <path d="M16 17 L12 2 L24 14 Z" fill="#a3a098"></path>
+                  <path d="M44 17 L48 2 L36 14 Z" fill="#a3a098"></path>
+                  <ellipse cx="30" cy="40" rx="24" ry="25" fill="#aba8a0"></ellipse>
+                  <ellipse cx="30" cy="45" rx="17" ry="16" fill="#faf4e6" stroke="none"></ellipse>
+                  <path d="M20 39 L23 36 L26 39 M27.5 38 L30.5 35 L33.5 38 M35 39 L38 36 L41 39" stroke="#6e6b63" stroke-width="1.6" fill="none"></path>
+                  <circle cx="21" cy="23" r="3.5" fill="#fff"></circle>
+                  <circle cx="21" cy="23" r="1.5" fill="#2b2118" stroke="none"></circle>
+                  <circle cx="39" cy="23" r="3.5" fill="#fff"></circle>
+                  <circle cx="39" cy="23" r="1.5" fill="#2b2118" stroke="none"></circle>
+                  <ellipse cx="30" cy="25" rx="2.7" ry="1.5" fill="#47301b"></ellipse>
+                </g>
+                <g transform="translate(144, 290)">
+                  <path d="M9 16 L7 4 L16 13 Z" fill="#3d393a"></path>
+                  <path d="M27 16 L29 4 L20 13 Z" fill="#3d393a"></path>
+                  <ellipse cx="18" cy="34" rx="9" ry="13" fill="#3d393a"></ellipse>
+                  <circle cx="18" cy="18" r="8.5" fill="#3d393a"></circle>
+                  <circle cx="15" cy="17" r="2.3" fill="#fff" stroke="none"></circle>
+                  <circle cx="15" cy="17" r="1" fill="#1f1a18" stroke="none"></circle>
+                  <circle cx="21" cy="17" r="2.3" fill="#fff" stroke="none"></circle>
+                  <circle cx="21" cy="17" r="1" fill="#1f1a18" stroke="none"></circle>
+                  <path d="M12 26 Q18 29 24 26" stroke="#e06558" stroke-width="2.1" fill="none"></path>
+                </g>
+                <g transform="translate(192, 294)">
+                  <path d="M17 3 C23 11, 30 18, 28 29 C26 36, 8 36, 6 29 C4 18, 11 11, 17 3 Z" fill="#f58b3d"></path>
+                  <path d="M17 12 C21 18, 23 22, 22 29 C20 33, 14 33, 12 29 C11 22, 13 18, 17 12 Z" fill="#fcdb62" stroke="none"></path>
+                  <circle cx="13.5" cy="23" r="2.3" fill="#fff" stroke="none"></circle>
+                  <circle cx="13.5" cy="23" r="1.1" fill="#2b1b12" stroke="none"></circle>
+                  <circle cx="20.5" cy="23" r="2.3" fill="#fff" stroke="none"></circle>
+                  <circle cx="20.5" cy="23" r="1.1" fill="#2b1b12" stroke="none"></circle>
+                </g>
+                <g transform="translate(198, 354)">
+                  <ellipse cx="13" cy="22" rx="6.5" ry="8.5" fill="#faf8f2"></ellipse>
+                  <circle cx="13" cy="10" r="7" fill="#faf8f2"></circle>
+                  <circle cx="10.5" cy="9" r="1.3" fill="#2b2118" stroke="none"></circle>
+                  <circle cx="15.5" cy="10" r="1.2" fill="#2b2118" stroke="none"></circle>
+                </g>
+                <g transform="translate(158, 376)">
+                  <path d="M13 3 C18 9, 23 14, 21 23 C19 29, 7 29, 5 23 C3 14, 8 9, 13 3 Z" fill="#f58b3d"></path>
+                  <circle cx="10.5" cy="18" r="1.8" fill="#fff" stroke="none"></circle>
+                  <circle cx="10.5" cy="18" r="0.9" fill="#2b1b12" stroke="none"></circle>
+                  <circle cx="15.5" cy="18" r="1.8" fill="#fff" stroke="none"></circle>
+                  <circle cx="15.5" cy="18" r="0.9" fill="#2b1b12" stroke="none"></circle>
+                </g>
+                <g transform="translate(106, 294)">
+                  <circle cx="11" cy="12" r="8" fill="#2b2420"></circle>
+                  <path d="M3 8 L1 6 M19 8 L21 6 M11 3 L11 1" stroke="#2b2420" stroke-width="1.3"></path>
+                  <circle cx="8.5" cy="11" r="2" fill="#fff" stroke="none"></circle>
+                  <circle cx="8.5" cy="11" r="0.9" fill="#1a1412" stroke="none"></circle>
+                  <circle cx="13.5" cy="11" r="2" fill="#fff" stroke="none"></circle>
+                  <circle cx="13.5" cy="11" r="0.9" fill="#1a1412" stroke="none"></circle>
+                </g>
+                <g transform="translate(216, 392)" stroke="#446139" stroke-width="1.2">
+                  <ellipse cx="0" cy="-4" rx="4" ry="2.5" fill="#7cb36b"></ellipse>
+                  <ellipse cx="4" cy="0" rx="2.5" ry="4" fill="#8ec27c"></ellipse>
+                  <ellipse cx="-4" cy="0" rx="2.5" ry="4" fill="#6d995e"></ellipse>
+                </g>
+              </g>
+
+              <!-- 6. 右上正面：「small talk gacha 無料」虹色看板 -->
+              <g filter="url(#ghibliHandInk)" transform="translate(291, 110)">
+                <rect x="0" y="0" width="70" height="154" rx="10" fill="url(#rainbowFrameGrad)" stroke="#4f361e" stroke-width="1.9"></rect>
+                <rect x="5" y="5" width="60" height="144" rx="7" fill="#fffef8" stroke="#4f361e" stroke-width="1.3"></rect>
+                <text x="35" y="38" text-anchor="middle" class="font-handwriting" font-size="18" font-weight="900" fill="#d9534f">small</text>
+                <text x="35" y="64" text-anchor="middle" class="font-handwriting" font-size="19" font-weight="900" fill="#4f824b">talk</text>
+                <text x="35" y="90" text-anchor="middle" class="font-handwriting" font-size="18" font-weight="900" fill="#3d7fa3">gacha</text>
+                <line x1="10" y1="102" x2="60" y2="102" stroke="#c9b896" stroke-width="1.5" stroke-dasharray="3 2"></line>
+                <text x="35" y="132" text-anchor="middle" class="font-handwriting" font-size="22" font-weight="900" fill="#3a2818">無料</text>
+              </g>
+
+              <!-- 7. 右下部操作パネル -->
+              <g filter="url(#ghibliHandInk)" transform="translate(258, 285)">
+                <rect x="0" y="0" width="44" height="20" rx="4" fill="#fffdf7" stroke="#4f361e" stroke-width="1.6"></rect>
+                <text x="22" y="14.5" text-anchor="middle" class="font-handwriting" font-size="12.5" font-weight="900" fill="#c93b2b">新作</text>
+              </g>
+
+              <g filter="url(#ghibliHandInk)" transform="translate(256, 326)" stroke="#47301b" stroke-width="1.4">
+                <ellipse cx="14" cy="22" rx="12" ry="14" fill="#aba8a0"></ellipse>
+                <ellipse cx="14" cy="25" rx="8" ry="8.5" fill="#faf4e6" stroke="none"></ellipse>
+                <circle cx="10.5" cy="14" r="1.9" fill="#fff"></circle>
+                <circle cx="17.5" cy="14" r="1.9" fill="#fff"></circle>
+              </g>
+
+              <!-- コイン投入口＆「無料 ¥0」プレート -->
+              <g filter="url(#ghibliHandInk)" transform="translate(322, 356)">
+                <rect x="0" y="0" width="36" height="15" rx="3" fill="#fffdf7" stroke="#4f361e" stroke-width="1.4"></rect>
+                <text x="18" y="11" text-anchor="middle" font-size="9" font-weight="900" fill="#3d6637">無料 ¥0</text>
+                <rect x="5" y="20" width="26" height="32" rx="4" fill="url(#brassGrad)" stroke="#4f361e" stroke-width="1.6"></rect>
+                <rect x="16" y="26" width="4" height="20" rx="2" fill="#383028"></rect>
+                <g id="anim-coin" class="hidden">
+                  <circle cx="18" cy="12" r="8.5" fill="#f2c45a" stroke="#4f361e" stroke-width="1.6"></circle>
+                  <text x="18" y="15" text-anchor="middle" font-size="7.5" font-weight="900" fill="#473007">¥0</text>
+                </g>
+              </g>
+
+              <!-- クリック可能な回転ハンドル（アンティーク真鍮仕上げ） -->
+              <g id="handle-button" filter="url(#ghibliHandInk)" class="cursor-pointer" transform="translate(318, 324)">
+                <title>タップしてハンドルを回す！</title>
+                <circle cx="0" cy="0" r="26" fill="url(#brassGrad)" stroke="#47301b" stroke-width="2"></circle>
+                <circle cx="0" cy="0" r="20" fill="#fbf5e6" stroke="#47301b" stroke-width="1.6"></circle>
+                <g id="crank-lever">
+                  <rect x="-22" y="-6.5" width="44" height="13" rx="6.5" fill="#f0e4ca" stroke="#47301b" stroke-width="1.9"></rect>
+                  <circle cx="-14" cy="0" r="2" fill="#6b5c4c"></circle>
+                  <circle cx="14" cy="0" r="2" fill="#6b5c4c"></circle>
+                  <circle cx="0" cy="0" r="9" fill="#cf664c" stroke="#47301b" stroke-width="1.7"></circle>
+                  <text x="0" y="3" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fffdf7">回す</text>
+                </g>
+              </g>
+
+              <!-- 取り出し口 -->
+              <g filter="url(#ghibliHandInk)" transform="translate(268, 366)">
+                <rect x="0" y="0" width="46" height="44" rx="4" fill="#3b352e" stroke="#47301b" stroke-width="1.9"></rect>
+                <rect x="2" y="2" width="42" height="16" fill="#595046" opacity="0.85"></rect>
+                <!-- 排出されたカプセルが入るスロット -->
+                <g id="dropped-capsule-slot" transform="translate(16, 32)"></g>
+                <!-- 手前に突き出た受け皿トレイ（真鍮縁取り） -->
+                <polygon points="-4,44 50,44 56,56 -10,56" fill="#eadec7" stroke="#47301b" stroke-width="1.9" stroke-linejoin="round"></polygon>
+                <rect x="-10" y="56" width="66" height="6" rx="2" fill="url(#brassGrad)" stroke="#47301b" stroke-width="1.7"></rect>
+              </g>
+
+              <!-- ガラスケース内の縦長ステッカー -->
+              <g filter="url(#ghibliHandInk)" transform="translate(248, 198)">
+                <rect x="0" y="0" width="24" height="62" rx="4" fill="#faf4e6" stroke="#4f361e" stroke-width="1.5"></rect>
+                <ellipse cx="12" cy="40" rx="8" ry="11" fill="#aba8a0" stroke="#4f361e" stroke-width="1.2"></ellipse>
+                <ellipse cx="12" cy="43" rx="5" ry="6" fill="#faf4e6"></ellipse>
+              </g>
+            </svg>
+          </div>
+
+          <!-- 現在のガチャタイトル表示バッジ -->
+          <div class="w-full flex justify-center -mt-1 mb-2 relative z-10">
+            <div class="inline-flex items-center gap-2 bg-[#fbf4e6]/95 px-4 py-1 rounded-full border-2 border-[#593e25] shadow-sm">
+              <span id="machine-title" class="text-xs sm:text-sm font-black text-[#47321d]">新しいガチャ</span>
+              <span id="machine-tag" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-[#e6f2e4] text-[#3d6637] border border-[#8ab382]">全1種</span>
+            </div>
+          </div>
+
+          <!-- アクションボタン -->
+          <div class="w-full max-w-[380px] mt-1 flex flex-col gap-2">
+            <button id="btn-pull-1" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-b from-[#f5ca64] to-[#e0a338] hover:from-[#f7d47c] hover:to-[#e6ab43] active:translate-y-0.5 text-[#422808] font-black text-lg sm:text-xl shadow-[0_4px_0_#593e25] border-2 border-[#593e25] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none">
+              <span>🪙</span>
+              <span>ガチャを回す！</span>
+            </button>
+          </div>
+
+          <!-- 保存完了トースト通知 -->
+          <div id="save-toast" class="mt-2.5 px-4 py-1.5 rounded-full bg-[#e6f2e4] text-[#2f5429] border-2 border-[#5c8656] text-xs font-black shadow-sm animate-reveal hidden"></div>
+        </div>
+
+      </div>
+
+      <!-- 右側：質問リスト＆かんたん設定 -->
+      <div class="layout-list-col col-span-6 sm:col-span-6 lg:col-span-5 w-full flex flex-col gap-4 sticky top-20">
+
+        <div class="bg-[#fffdf7]/95 backdrop-blur-sm rounded-3xl p-4 sm:p-5 sketch-border">
+          <div class="flex items-center justify-between mb-3">
+            <h3 id="lineup-header-title" class="font-black text-[#47321d] text-sm sm:text-base flex items-center gap-1.5"><span>📋</span> 中身の質問（全1問）</h3>
+            <span id="machine-comp-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-[#e6f2e4] text-[#3d6637] border border-[#a5c79e]">0 / 1 済</span>
+          </div>
+
+          <!-- かぶりなしモード切替 -->
+          <label class="mb-3 flex items-center justify-between gap-2 cursor-pointer select-none bg-[#f5efe0] hover:bg-[#ede3cc] px-3.5 py-2.5 rounded-2xl border border-[#d6c29e] transition">
+            <div>
+              <span class="block text-xs font-black text-[#47321d]">まだ出ていない質問を優先する</span>
+              <span class="block text-[10px] font-bold text-[#78634a]">全員に違う質問を出したいときに便利！</span>
+            </div>
+            <input type="checkbox" id="toggle-no-dup" checked class="w-5 h-5 accent-[#5c8656] rounded cursor-pointer">
+          </label>
+
+          <!-- アイテムミニリスト一覧 -->
+          <div id="lineup-preview-grid" class="grid grid-cols-1 gap-2 max-h-80 overflow-y-auto pr-1"></div>
+
+          <!-- 記録リセットボタン -->
+          <div class="mt-3 pt-2.5 border-t border-[#e8dcc5] flex items-center justify-between text-[11px]">
+            <span class="text-[#78634a] font-bold">※質問をタップすると答え方・発音が見られます</span>
+            <button id="btn-reset-data" type="button" class="text-[#9e533e] hover:text-[#7a3b2a] font-extrabold underline cursor-pointer">
+              回数リセット
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- モーダル1: カプセル開封＆結果発表オーバーレイ -->
+  <!-- ========================================================= -->
+  <div id="result-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#2b2015]/75 backdrop-blur-sm p-4">
+
+    <!-- ステップA: カプセルがパカッと割れる演出コンテナ -->
+    <div id="capsule-opening-stage" class="hidden flex-col items-center justify-center">
+      <p class="text-[#fffdf7] font-black text-lg mb-6 animate-pulse tracking-wider">カプセル開封中...</p>
+      <div class="relative w-36 h-36 flex items-center justify-center">
+        <div id="cap-half-top" class="absolute top-0 w-36 bg-[#fffdf7] rounded-t-full border-b-4 border-[#cbb082] shadow-lg z-20" style="height: 72px;"></div>
+        <div id="cap-flash" class="w-24 h-24 rounded-full bg-white blur-md scale-0 transition-transform duration-300"></div>
+        <div id="cap-half-bottom" class="absolute bottom-0 w-36 rounded-b-full bg-[#e07a5f] shadow-lg z-20" style="height: 72px;"></div>
+      </div>
+    </div>
+
+    <!-- ステップB: ガチャ結果カード -->
+    <div id="single-result-card" class="hidden relative w-full max-w-sm bg-[#fffdf7] rounded-[2rem] p-6 text-center shadow-2xl border-4 border-[#d9c198] animate-reveal overflow-hidden">
+      <div id="result-sunburst" class="absolute -inset-20 opacity-20 pointer-events-none animate-sunburst flex items-center justify-center">
+        <svg viewBox="0 0 200 200" class="w-full h-full fill-[#e6b44c]">
+          <polygon points="100,100 90,0 110,0"></polygon>
+          <polygon points="100,100 160,15 175,30"></polygon>
+          <polygon points="100,100 200,90 200,110"></polygon>
+          <polygon points="100,100 175,170 160,185"></polygon>
+          <polygon points="100,100 110,200 90,200"></polygon>
+          <polygon points="100,100 30,185 15,170"></polygon>
+          <polygon points="100,100 0,110 0,90"></polygon>
+          <polygon points="100,100 15,30 30,15"></polygon>
+        </svg>
+      </div>
+
+      <div id="result-new-badge" class="hidden absolute top-4 left-4 bg-[#c95b42] text-white text-xs font-black px-3 py-1 rounded-full shadow-md animate-bounce z-10">
+        NEW! 初登場
+      </div>
+
+      <div class="relative z-10 mt-3 mb-3">
+        <span id="result-item-number" class="inline-block text-sm font-black text-[#fffdf7] bg-[#5c8656] px-3.5 py-0.5 rounded-full mb-2 shadow-sm">
+          ①
+        </span>
+        <h3 id="result-item-name" class="text-2xl sm:text-3xl font-black text-[#3a2818] leading-snug tracking-tight px-1">
+          How are you?
+        </h3>
+      </div>
+
+      <div class="relative z-10 flex flex-wrap justify-center gap-2 mb-3">
+        <button id="btn-speak-single" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#4c8ba8] hover:bg-[#3c748f] active:scale-95 text-white text-xs font-black shadow transition cursor-pointer">
+          <span>🔊</span> 英語を発音する
+        </button>
+        <button id="btn-toggle-single-hint" type="button" class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#e39c52] hover:bg-[#d1893e] active:scale-95 text-white text-xs font-black shadow transition cursor-pointer">
+          <span>💡</span> <span>ヒントを見る</span>
+        </button>
+      </div>
+
+      <div id="result-item-desc" class="hidden relative z-10 text-xs sm:text-sm text-[#47321d] font-medium bg-[#f5efe0] rounded-2xl p-3.5 mb-4 leading-relaxed text-left border border-[#dec8a4] animate-reveal">
+      </div>
+
+      <p class="relative z-10 text-xs font-extrabold text-[#78634a] mb-4">
+        出た回数: <span id="result-owned-count" class="text-[#5c8656] text-sm">1</span> 回
+      </p>
+
+      <div class="relative z-10 grid grid-cols-2 gap-2.5">
+        <button id="btn-close-single" type="button" class="py-3 px-4 rounded-xl bg-[#e8decb] hover:bg-[#dcd0b8] text-[#47321d] font-extrabold text-sm transition cursor-pointer">
+          とじる
+        </button>
+        <button id="btn-again-single" type="button" class="py-3 px-4 rounded-xl bg-[#f5c85c] hover:bg-[#eab844] text-[#422808] font-black text-sm shadow-md border-2 border-[#47321d] transition cursor-pointer">
+          もう1回回す！
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- モーダル3: 質問詳細確認ダイアログ -->
+  <!-- ========================================================= -->
+  <div id="item-detail-modal" class="fixed inset-0 z-50 items-center justify-center bg-[#2b2015]/65 p-4 hidden">
+    <div class="bg-[#fffdf7] w-full max-w-sm rounded-3xl p-5 text-center shadow-2xl border-4 border-[#d9c198] animate-reveal">
+      <div class="flex items-center justify-center mb-2">
+        <span id="detail-number" class="px-3 py-0.5 rounded-full text-xs font-black bg-[#5c8656] text-white">③</span>
+      </div>
+      <h4 id="detail-name" class="text-xl sm:text-2xl font-black text-[#3a2818] mb-3 leading-snug">How's it going?</h4>
+      <div class="flex flex-wrap justify-center gap-2 mb-3.5">
+        <button id="btn-speak-detail" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#4c8ba8] hover:bg-[#3c748f] active:scale-95 text-white text-xs font-black shadow-sm transition cursor-pointer">
+          <span>🔊</span> 英語を発音する
+        </button>
+        <button id="btn-toggle-detail-hint" type="button" class="hidden inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#e39c52] hover:bg-[#d1893e] active:scale-95 text-white text-xs font-black shadow-sm transition cursor-pointer">
+          <span>💡</span> <span>ヒントを見る</span>
+        </button>
+      </div>
+      <div id="detail-desc" class="hidden text-xs text-[#47321d] bg-[#f5efe0] rounded-xl p-3 mb-3 leading-relaxed text-left border border-[#dec8a4] animate-reveal">
+      </div>
+      <div class="text-xs font-extrabold text-[#78634a] mb-4">
+        出た回数: <span id="detail-count" class="text-[#3a2818] text-sm">0</span> 回
+      </div>
+      <button id="btn-close-detail" type="button" class="w-full py-2.5 rounded-xl bg-[#5c8656] hover:bg-[#4b7046] text-white font-extrabold text-sm transition cursor-pointer">
+        とじる
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- モーダル4: カスタム確認ダイアログ -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#2b2015]/70 p-4">
+    <div class="bg-[#fffdf7] w-full max-w-xs rounded-3xl p-5 text-center shadow-2xl border-2 border-[#d99b8c]">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h4 class="text-base font-black text-[#3a2818] mb-2">出た回数をリセットしますか？</h4>
+      <p class="text-xs text-[#6e5a46] mb-5 leading-relaxed">
+        これまでの「出た回数」の記録を0に戻します。
+      </p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cancel-reset" type="button" class="py-2.5 rounded-xl bg-[#e8decb] hover:bg-[#dcd0b8] text-[#47321d] font-extrabold text-xs cursor-pointer">
+          キャンセル
+        </button>
+        <button id="btn-confirm-reset" type="button" class="py-2.5 rounded-xl bg-[#c95b42] hover:bg-[#b04a33] text-white font-extrabold text-xs cursor-pointer">
+          リセットする
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- モーダル5: 質問をつくる・編集＆個別保存モーダル -->
+  <!-- ========================================================= -->
+  <div id="edit-modal" class="fixed inset-0 z-50 items-center justify-center bg-[#2b2015]/75 backdrop-blur-sm p-3 sm:p-5 hidden">
+    <div class="bg-[#fffdf7] w-full max-w-xl rounded-[2rem] shadow-2xl border-4 border-[#d9c198] max-h-[90vh] flex flex-col overflow-hidden animate-reveal">
+
+      <div class="bg-[#d98a3c] text-[#fffdf7] px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">✏️</span>
+          <h2 id="edit-modal-heading" class="text-base sm:text-lg font-black leading-tight">質問をつくる・編集する</h2>
+        </div>
+        <button id="btn-close-edit" type="button" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-black text-base transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-[#f7f1e3]">
+        <div class="bg-[#fffdf7] p-3.5 rounded-2xl border-2 border-[#dec8a4]">
+          <label class="block text-xs font-black text-[#5c4328] mb-1">ガチャの名前（例：好きなもの編、旅行編）</label>
+          <input id="edit-machine-title" type="text" maxlength="30" placeholder="例：ガチャ好きなもの編" class="w-full px-3.5 py-2 rounded-xl bg-[#fbf6ec] border-2 border-[#cbb082] text-sm font-extrabold text-[#3a2818] focus:outline-none focus:border-[#d98a3c]">
+        </div>
+
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-black text-[#47321d]">中身の質問リスト（<span id="edit-items-count">1</span>問）</h3>
+            <button id="btn-add-edit-item" type="button" class="flex items-center gap-1 bg-[#5c8656] hover:bg-[#4b7046] active:scale-95 text-white text-xs font-black px-3 py-1.5 rounded-full shadow transition cursor-pointer">
+              <span>＋</span> 質問を追加する
+            </button>
+          </div>
+
+          <div id="edit-items-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <div class="bg-[#fbf5e8] px-4 sm:px-5 py-3.5 border-t-2 border-[#dec8a4] flex flex-wrap items-center justify-between gap-2">
+        <button id="btn-delete-machine" type="button" class="text-xs font-extrabold text-[#c95b42] hover:bg-[#faebe8] px-3 py-2 rounded-xl border border-[#e3b1a8] transition cursor-pointer">
+          🗑️ 削除
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2 ml-auto">
+          <button id="btn-cancel-edit" type="button" class="px-3.5 py-2 rounded-xl bg-[#e8decb] hover:bg-[#dcd0b8] text-[#47321d] font-extrabold text-xs transition cursor-pointer">
+            キャンセル
+          </button>
+          <button id="btn-save-overwrite" type="button" class="px-4 py-2 rounded-xl bg-[#d98a3c] hover:bg-[#c4772c] active:scale-95 text-white font-black text-xs shadow transition cursor-pointer">
+            💾 上書き保存
+          </button>
+          <button id="btn-save-as-new" type="button" class="px-4 py-2 rounded-xl bg-[#5c8656] hover:bg-[#4b7046] active:scale-95 text-white font-black text-xs shadow transition cursor-pointer">
+            ✨ 新しく保存する
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- モーダル6: 超かんたん「人にわたす・もらう」モーダル -->
+  <!-- ========================================================= -->
+  <div id="transfer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#2b2015]/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="bg-[#fffdf7] w-full max-w-md rounded-[2rem] shadow-2xl border-4 border-[#4c8ba8] overflow-hidden animate-reveal">
+
+      <div class="bg-[#4c8ba8] text-[#fffdf7] px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🎁</span>
+          <div>
+            <h2 class="text-lg font-black leading-tight">作ったガチャを人にわたす</h2>
+            <p class="text-xs text-[#dceef7] font-bold">むずかしいファイル操作はいりません</p>
+          </div>
+        </div>
+        <button id="btn-close-transfer" type="button" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-black text-lg transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 bg-[#f7f1e3]">
+        <div class="bg-[#fffdf7] rounded-2xl p-4 border-2 border-[#dec8a4] space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#4c8ba8] text-white text-xs font-black flex items-center justify-center shrink-0">1</span>
+            <h3 class="text-sm font-black text-[#3a2818]">わたす人（あなた）の操作</h3>
+          </div>
+          <p class="text-xs text-[#6e5a46] leading-relaxed">
+            下のボタンを押すと、今開いている「<strong id="transfer-current-name" class="text-[#3a2818]">favorite</strong>」のデータがコピーされます。<br>
+            そのまま<strong>LINE・メール・チャットに「貼り付け」して送信</strong>してください。
+          </p>
+          <button id="btn-copy-share-code" type="button" class="w-full py-3.5 px-4 rounded-xl bg-[#4c8ba8] hover:bg-[#3c748f] active:scale-95 text-white font-black text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2">
+            <span>📋</span> コピーする（あとは貼り付けて送るだけ）
+          </button>
+        </div>
+
+        <div class="bg-[#fffdf7] rounded-2xl p-4 border-2 border-[#dec8a4] space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#5c8656] text-white text-xs font-black flex items-center justify-center shrink-0">2</span>
+            <h3 class="text-sm font-black text-[#3a2818]">もらった人の操作</h3>
+          </div>
+          <p class="text-xs text-[#6e5a46] leading-relaxed">
+            送られてきたメッセージをコピーして、下の枠に<strong>「貼り付け」</strong>を押すだけで、相手の画面にガチャが自動で追加されます！
+          </p>
+          <textarea id="paste-import-area" rows="2" placeholder="ここに送られてきた文字を貼り付けてください..." class="w-full p-2.5 rounded-xl bg-[#fbf6ec] border-2 border-[#cbb082] text-xs font-bold text-[#3a2818] focus:outline-none focus:border-[#5c8656]"></textarea>
+          <button id="btn-apply-paste-code" type="button" class="w-full py-3 px-4 rounded-xl bg-[#5c8656] hover:bg-[#4b7046] active:scale-95 text-white font-black text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+            <span>✨</span> このガチャを追加する
+          </button>
+        </div>
+
+        <div id="transfer-status-msg" class="hidden rounded-xl p-3 text-xs font-extrabold text-center border"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- モーダル7: Googleサイト用ワンクリックエクスポートモーダル -->
+  <!-- ========================================================= -->
+  <div id="gsite-export-modal" class="fixed inset-0 z-50 items-center justify-center bg-[#2b2015]/75 backdrop-blur-sm p-3 sm:p-5 hidden">
+    <div class="bg-[#fffdf7] w-full max-w-lg rounded-[2rem] shadow-2xl border-4 border-[#4a85a8] overflow-hidden animate-reveal max-h-[92vh] flex flex-col">
+
+      <div class="bg-[#4a85a8] text-[#fffdf7] px-5 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🌐</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black leading-tight">Googleサイト用エクスポート完了</h2>
+            <p class="text-xs text-[#dceef7] font-bold">生徒専用ロック付き（管理ボタン非表示）で出力しました</p>
+          </div>
+        </div>
+        <button id="btn-close-gsite-export" type="button" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-black text-lg transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 bg-[#f7f1e3] overflow-y-auto">
+        <!-- 自動コピー結果ステータス＆即起動ボタン -->
+        <div class="bg-[#fffdf7] rounded-2xl p-4 border-2 border-[#dec8a4] space-y-3">
+          <div id="gsite-copy-status" class="rounded-xl p-3 text-xs sm:text-sm font-black text-center bg-[#e6f2e4] text-[#2f5429] border-2 border-[#8ab382]"></div>
+
+          <a href="https://sites.google.com/new" target="_blank" rel="noopener noreferrer" id="btn-launch-gsite-new" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-b from-[#669460] to-[#4e7849] hover:from-[#71a16b] hover:to-[#568251] active:scale-95 text-white font-black text-sm sm:text-base shadow-md border-2 border-[#3a5736] transition cursor-pointer flex items-center justify-center gap-2 no-underline">
+            <span>🚀</span>
+            <span>Googleサイトを開く（あとは貼り付けるだけ） ↗</span>
+          </a>
+
+          <div class="flex justify-center">
+            <button id="btn-copy-gsite-html" type="button" class="text-xs font-extrabold text-[#4a85a8] hover:text-[#35637d] underline cursor-pointer">
+              📋 もう一度コードをコピーする
+            </button>
+          </div>
+        </div>
+
+        <!-- Googleサイト側の貼り付け手順 -->
+        <div class="bg-[#fffdf7] rounded-2xl p-4 border-2 border-[#dec8a4] space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-[#e39c52] text-white text-xs font-black flex items-center justify-center shrink-0">💡</span>
+            <h3 class="text-sm font-black text-[#3a2818]">Googleサイトでの貼り付け手順（約10秒）</h3>
+          </div>
+          <ol class="text-xs text-[#47321d] space-y-1.5 pl-4 list-decimal leading-relaxed font-medium">
+            <li>開いたGoogleサイトの白い余白を<strong>ダブルクリック</strong>し、<strong>「&lt;&gt; 埋め込み」</strong>を選びます。</li>
+            <li>上部の<strong>「埋め込みコード」</strong>タブを押し、そのまま貼り付けて<strong>「次へ」→「挿入」</strong>を押します。</li>
+            <li>挿入された枠の四隅をドラッグして<strong>画面いっぱいに広げ</strong>、右上の<strong>「公開」</strong>を押せば完了です！</li>
+          </ol>
+        </div>
+
+        <!-- 手動コピー用バックアップエリア -->
+        <details id="gsite-manual-details" class="bg-[#fffdf7] rounded-2xl p-3 border border-[#dec8a4]">
+          <summary class="text-xs font-extrabold text-[#6e5a46] cursor-pointer select-none">
+            ▶ 自動コピーが効かない場合（手動コピー用コードを表示）
+          </summary>
+          <div class="mt-2 space-y-2">
+            <textarea id="gsite-raw-html-box" rows="4" readonly class="w-full p-2 rounded-xl bg-[#fbf6ec] border border-[#cbb082] text-[11px] font-mono text-[#3a2818] focus:outline-none"></textarea>
+            <button id="btn-select-gsite-textarea" type="button" class="w-full py-2 rounded-lg bg-[#e8decb] hover:bg-[#dcd0b8] text-[#47321d] font-extrabold text-xs cursor-pointer">
+              枠内のコードをすべて選択する
+            </button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- モーダル8: ガチャの並び順入れ替えモーダル -->
+  <!-- ========================================================= -->
+  <div id="reorder-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#2b2015]/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="bg-[#fffdf7] w-full max-w-md rounded-[2rem] shadow-2xl border-4 border-[#5c8656] overflow-hidden animate-reveal max-h-[88vh] flex flex-col">
+
+      <div class="bg-[#5c8656] text-[#fffdf7] px-5 py-4 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🔀</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black leading-tight">ガチャの順番を入れ替える</h2>
+            <p class="text-xs text-[#e6f2e4] font-bold">↑ ↓ ボタンでタブの並び順を変更できます</p>
+          </div>
+        </div>
+        <button id="btn-close-reorder" type="button" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-black text-lg transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div id="reorder-machines-list" class="p-4 space-y-2 bg-[#f7f1e3] overflow-y-auto flex-1"></div>
+
+      <div class="bg-[#fbf5e8] px-5 py-3.5 border-t-2 border-[#dec8a4] flex justify-end shrink-0">
+        <button id="btn-done-reorder" type="button" class="px-6 py-2.5 rounded-xl bg-[#5c8656] hover:bg-[#4b7046] active:scale-95 text-white font-black text-sm shadow transition cursor-pointer">
+          完了する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JavaScript ロジック -->
+  <!-- ========================================================= -->
+  <script>
+    /**
+     * 1. 全12セットのガチャマシンデータ定義（添付ファイルの全データを収録）
+     */
+    const STORAGE_KEY = 'small_talk_gacha_saved_v3';
+    const CIRCLE_NUMS = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩','⑪','⑫','⑬','⑭','⑮','⑯','⑰','⑱','⑲','⑳'];
+    const BG_ICONS_PALETTE = ['🌿', '🌻', '🍀', '🍄', '🌼', '🍃', '🍎', '🌈'];
+    const DEFAULT_CAPSULE_COLORS = ['#e07a5f', '#f2cc8f', '#81b29a', '#6d9dc5', '#b5838d'];
+
+    const INITIAL_MACHINES = [
+      {
+        id: "custom_1796168101106",
+        shortName: "can",
+        title: "can",
+        bgIcon: "🌿",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "edit_1796169781059_hfuq",
+            name: "Can you play the piano?",
+            answerHint: "Yes, I can. / I'm good at playing the piano. /   No, I can't. But I can play the drums.",
+            num: "①"
+          },
+          {
+            id: "add_1796168101106_1",
+            name: "Can you speak English?",
+            answerHint: "Yes, I can. / I can speak English well. /   No, I can't. But I speak Japanese.",
+            num: "②"
+          },
+          {
+            id: "add_1796168101106_2",
+            name: "Can you ski?",
+            answerHint: "Yes, I can. / I'm good at skiing. /   No, I can't. But I can snowboard.",
+            num: "③"
+          },
+          {
+            id: "add_1796168101106_3",
+            name: "Can you eat Natto?",
+            answerHint: "Yes, I can. / I like natto. /   No, I can't.",
+            num: "④"
+          },
+          {
+            id: "add_1796168101106_4",
+            name: "Can you do origami?",
+            answerHint: "Yes, I can. / I'm good at making origami /   No, I can't. But I can play Taiko.",
+            num: "⑤"
+          },
+          {
+            id: "add_1796168101106_5",
+            name: "Can you make sushi?",
+            answerHint: "Yes, I can. / I'm good at making sushi. /   No, I can't. But I can make ramen.",
+            num: "⑥"
+          },
+          {
+            id: "add_1796168101106_6",
+            name: "Can you run fast?",
+            answerHint: "Yes, I can. / I'm good at running. /   No, I can't. But I can play badminton.",
+            num: "⑦"
+          },
+          {
+            id: "edit_1796174051388_bjax",
+            name: "Can you cook dinner?",
+            answerHint: "Yes, I can. I can make curry and rice. / ramen / omelet /  No, I can't.",
+            num: "⑧"
+          }
+        ]
+      },
+      {
+        id: "custom_1796174183031",
+        shortName: "Do you ~?",
+        title: "Do you ~?",
+        bgIcon: "🌻",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "custom_1796174183032_0",
+            name: "Do you like English?",
+            answerHint: "Yes, I do.",
+            num: "①"
+          },
+          {
+            id: "add_1796174183031_1",
+            name: "Do you like Natto?",
+            answerHint: "Yes I do. / No, I don't.",
+            num: "②"
+          },
+          {
+            id: "add_1796174183031_2",
+            name: "Do you like sushi?",
+            answerHint: "Yes, I do. I like salmon. / tuna / egg / No, I don't.",
+            num: "③"
+          },
+          {
+            id: "add_1796174183031_3",
+            name: "Do you like cats?",
+            answerHint: "Yes, I do. / No, I don't. I like dogs.",
+            num: "④"
+          },
+          {
+            id: "add_1796174183031_4",
+            name: "Do you play video games?",
+            answerHint: "Yes, I do. I play Mario Kart. / Pokemon / Minecraft / No, I don't.",
+            num: "⑤"
+          },
+          {
+            id: "add_1796174183031_5",
+            name: "Do you have a pet?",
+            answerHint: "Yes, I do. I have a dog. / cat / hamster / fish / No, I don't.",
+            num: "⑥"
+          },
+          {
+            id: "add_1796174183031_6",
+            name: "Do you get up early?",
+            answerHint: "Yes, I do. I get up at 6:00. / 6:30 / 7:00 / No, I don't.",
+            num: "⑦"
+          },
+          {
+            id: "add_1796174183031_7",
+            name: "Do you like summer?",
+            answerHint: "Yes, I do. I like swimming. / No, I don't. I like winter.",
+            num: "⑧"
+          },
+          {
+            id: "add_1796174183031_8",
+            name: "Do you have any brothers or sisters?",
+            answerHint: "Yes, I do. I have a brother. / a sister / two brothers / No, I don't.",
+            num: "⑨"
+          }
+        ]
+      },
+      {
+        id: "custom_1796175092324",
+        shortName: "Why",
+        title: "Why",
+        bgIcon: "🌿",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "custom_1796175092324_0",
+            name: "Why do you like English?",
+            answerHint: "Because I like English teacher. / I can speak English well. / I want to be a teacher in the future.",
+            num: "①"
+          },
+          {
+            id: "custom_1796175092324_1",
+            name: "Why do you study English?",
+            answerHint: "Because I like English teacher. / I want to be a teacher in the future. / I want to talk to foreign country people.",
+            num: "②"
+          },
+          {
+            id: "add_1796175092324_2",
+            name: "Why do you like summer?",
+            answerHint: "Because I can swim. / I like ice cream. / We have summer vacation.",
+            num: "③"
+          },
+          {
+            id: "add_1796175092324_3",
+            name: "Why do you like dogs?",
+            answerHint: "Because they are cute. / kind / funny / I have a dog.",
+            num: "④"
+          },
+          {
+            id: "add_1796175092324_4",
+            name: "Why are you tired?",
+            answerHint: "Because I played soccer. / I studied a lot. / I went to bed late.",
+            num: "⑤"
+          },
+          {
+            id: "add_1796175092324_5",
+            name: "Why are you hungry?",
+            answerHint: "Because I didn't eat breakfast. / I played sports. / It's lunch time.",
+            num: "⑥"
+          },
+          {
+            id: "add_1796175092324_6",
+            name: "Why do you want to go to Hokkaido?",
+            answerHint: "Because I want to eat seafood. / see snow / go skiing.",
+            num: "⑦"
+          },
+          {
+            id: "add_1796175092324_7",
+            name: "Why do you like your school?",
+            answerHint: "Because I have many friends. / My teachers are kind. / I like school lunch.",
+            num: "⑧"
+          },
+          {
+            id: "add_1796175092324_8",
+            name: "Why are you sad?",
+            answerHint: "Because it's raining. / I lost my game. / My friend is absent.",
+            num: "⑨"
+          },
+          {
+            id: "custom_1796175092324_2",
+            name: "Why are you happy?",
+            answerHint: "We have English class today.",
+            num: "⑩"
+          }
+        ]
+      },
+      {
+        id: "custom_1796175241883",
+        shortName: "what",
+        title: "what",
+        bgIcon: "🍀",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "custom_1796175241883_0",
+            name: "What can you make?",
+            answerHint: "Free answer!",
+            num: "①"
+          }
+        ]
+      },
+      {
+        id: "custom_1796177654907",
+        shortName: "greeting",
+        title: "greeting",
+        bgIcon: "🌻",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "custom_1796177654908_0",
+            name: "How are you?",
+            answerHint: "I’m good.  / busy / tired / happy / hungry sleepy / annoyed / so-so",
+            num: "①"
+          },
+          {
+            id: "custom_1796177654908_1",
+            name: "What’s up?",
+            answerHint: "Not much. / I’ve been good. / busy / tired",
+            num: "②"
+          },
+          {
+            id: "custom_1796177654908_2",
+            name: "How's it going?",
+            answerHint: "Good. / Pretty good. / It's going well. / Not bad. / I've been better.",
+            num: "③"
+          },
+          {
+            id: "custom_1796177654908_3",
+            name: "How was your weekend?",
+            answerHint: "It was good. / fun / boring / nice / busy amazing/ relaxing - I went to Osaka. - I did homework.",
+            num: "④"
+          },
+          {
+            id: "edit_1796177981364_i7n7",
+            name: "How have you been?",
+            answerHint: "I’ve been good. / busy / tired / happy / hungry sleepy / annoyed",
+            num: "⑤"
+          }
+        ]
+      },
+      {
+        id: "custom_1796186909934",
+        shortName: "Do you want~?",
+        title: "Do you want~?",
+        bgIcon: "🍃",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "custom_1796186909934_0",
+            name: "Do you want to eat now?",
+            answerHint: "Yes, I do. I want to eat takoyaki. / ramen  / soba / hamburger       - No, I don`t.",
+            num: "①"
+          },
+          {
+            id: "custom_1796186909934_1",
+            name: "Do you want to watch a movie?",
+            answerHint: "Yes, I do. I want to watch Frozen. / Toy Story / cars /    - No, I don`t",
+            num: "②"
+          },
+          {
+            id: "custom_1796186909934_2",
+            name: "Do you want to study?",
+            answerHint: "Yes, I do. I want to study English. / math / Japanese / science          - No, I didn`t.",
+            num: "③"
+          },
+          {
+            id: "custom_1796186909934_3",
+            name: "Do you want to go shopping?",
+            answerHint: "Yes, I want to buy clothes. / books / games / toys /    - No, I don`t.",
+            num: "④"
+          },
+          {
+            id: "custom_1796186909934_4",
+            name: "Do you want to play sports?",
+            answerHint: "Yes, I do. I want to play /basketball / soccer / volleyball /  - No, I don`t.",
+            num: "⑤"
+          },
+          {
+            id: "custom_1796186909934_5",
+            name: "Do you want to play a video game?",
+            answerHint: "Yes, I do. I want to Mario Cart / Pokemon /  Super Smash Brothers /  - No, I don`t.",
+            num: "⑥"
+          },
+          {
+            id: "custom_1796186909934_6",
+            name: "Do you want to make origami?",
+            answerHint: "Yes, I do. I want to make a  crane. / frog / box / - No, I don`t.",
+            num: "⑦"
+          }
+        ]
+      },
+      {
+        id: "custom_1796187407820",
+        shortName: "Did you～？",
+        title: "Did you～？",
+        bgIcon: "🍃",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "custom_1796187407821_0",
+            name: "Did you study yesterday?",
+            answerHint: "Free answer!",
+            num: "①"
+          },
+          {
+            id: "custom_1796187407821_1",
+            name: "Did you study yesterday?",
+            answerHint: "Free answer!",
+            num: "②"
+          },
+          {
+            id: "custom_1796187407821_2",
+            name: "Did you eat breakfast this morning?",
+            answerHint: "Free answer!",
+            num: "③"
+          },
+          {
+            id: "custom_1796187407821_3",
+            name: "Did you read manga last week?",
+            answerHint: "Free answer!",
+            num: "④"
+          },
+          {
+            id: "custom_1796187407821_4",
+            name: "Did you play sports last weekend?",
+            answerHint: "Free answer!",
+            num: "⑤"
+          },
+          {
+            id: "add_1796187407820_5",
+            name: "Did you watch TV yesterday?",
+            answerHint: "Yes, I did. I watched anime. / the news / a drama / No, I didn't.",
+            num: "⑥"
+          },
+          {
+            id: "add_1796187407820_6",
+            name: "Did you do your homework?",
+            answerHint: "Yes, I did. / No, I didn't. I forgot!",
+            num: "⑦"
+          },
+          {
+            id: "add_1796187407820_7",
+            name: "Did you play video games last night?",
+            answerHint: "Yes, I did. I played Mario Kart. / Pokemon / Minecraft / No, I didn't.",
+            num: "⑧"
+          },
+          {
+            id: "add_1796187407820_8",
+            name: "Did you go to bed early last night?",
+            answerHint: "Yes, I did. I went to bed at 9:00. / No, I didn't. I went to bed at 11:00.",
+            num: "⑨"
+          },
+          {
+            id: "add_1796187407820_9",
+            name: "Did you go anywhere last weekend?",
+            answerHint: "Yes, I did. I went to the park. / the mall / my grandma's house / No, I didn't. I stayed home.",
+            num: "⑩"
+          },
+          {
+            id: "add_1796187407820_10",
+            name: "Did you brush your teeth this morning?",
+            answerHint: "Yes, I did. / No, I didn't.",
+            num: "⑪"
+          },
+          {
+            id: "custom_1796187407821_5",
+            name: "Did you listen to music last night?",
+            answerHint: "Free answer!",
+            num: "⑫"
+          }
+        ]
+      },
+      {
+        id: "custom_1796190666255",
+        shortName: "favorite",
+        title: "favorite",
+        bgIcon: "🌼",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "custom_1796190666255_0",
+            name: "What is your favorite food?",
+            answerHint: "My favorite food is curry and rice. / soba / udon / omelet / sandwich",
+            num: "①"
+          },
+          {
+            id: "add_1796190666255_1",
+            name: "What is your favorite color?",
+            answerHint: "My favorite color is blue. / red / green / pink / yellow",
+            num: "②"
+          },
+          {
+            id: "add_1796190666255_2",
+            name: "What is your favorite subject?",
+            answerHint: "My favorite subject is P.E. / math / English / music / art",
+            num: "③"
+          },
+          {
+            id: "add_1796190666255_3",
+            name: "What is your favorite fruit?",
+            answerHint: "My favorite fruit is strawberries. / apples / bananas / peaches / grapes",
+            num: "④"
+          },
+          {
+            id: "add_1796190666255_4",
+            name: "What is your favorite drink?",
+            answerHint: "My favorite drink is orange juice. / milk / green tea / cola",
+            num: "⑤"
+          },
+          {
+            id: "add_1796190666255_5",
+            name: "What is your favorite game?",
+            answerHint: "My favorite game is Mario Kart. / Pokemon / Minecraft / Splatoon",
+            num: "⑥"
+          },
+          {
+            id: "add_1796190666255_6",
+            name: "What is your favorite anime?",
+            answerHint: "My favorite anime is Doraemon. / Pokemon / One Piece / Detective Conan",
+            num: "⑦"
+          },
+          {
+            id: "add_1796190666255_7",
+            name: "What is your favorite school lunch?",
+            answerHint: "My favorite school lunch is curry and rice. / fried chicken / spaghetti / fried bread",
+            num: "⑧"
+          },
+          {
+            id: "custom_1796190666255_1",
+            name: "What is your favorite animal?",
+            answerHint: "My favorite animal is rabbit. / dog / bear / cat / tiger",
+            num: "⑨"
+          },
+          {
+            id: "custom_1796190666255_2",
+            name: "What is your favorite season?",
+            answerHint: "My favorite season is spring. / summer / fall / winter",
+            num: "⑩"
+          },
+          {
+            id: "edit_1796190998706_ra0i",
+            name: "What is your favorite movie?",
+            answerHint: "My favorite movie is Toy Story. / Frozen / Cars / The Lion King",
+            num: "⑪"
+          },
+          {
+            id: "edit_1796191176506_hwei",
+            name: "What is your favorite musician?",
+            answerHint: "My favorite musician is Mrs. Green Apple. / Aimyon / Vaundy / back number",
+            num: "⑫"
+          }
+        ]
+      },
+      {
+        id: "custom_1796278386859",
+        shortName: "最上級",
+        title: "最上級",
+        bgIcon: "🍄",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "item_1796278386859_0",
+            name: "Who is the tallest in the class?",
+            answerHint: "〇〇 is the tallest.",
+            num: "①"
+          },
+          {
+            id: "item_1796278386859_1",
+            name: "Who is the shortest in the class?",
+            answerHint: "〇〇 is the shortest.",
+            num: "②"
+          },
+          {
+            id: "edit_1796278395591_wyp2",
+            name: "Who is the loudest in the class?",
+            answerHint: "〇〇 is the loudest.",
+            num: "③"
+          },
+          {
+            id: "edit_1796278557156_v6si",
+            name: "Who is the smartest in the class?",
+            answerHint: "〇〇 is the smartest.",
+            num: "④"
+          },
+          {
+            id: "edit_1796278559862_yzc1",
+            name: "Who is the nicest in the class?",
+            answerHint: "〇〇 is the nicest.",
+            num: "⑤"
+          },
+          {
+            id: "edit_1796278685444_0i8q",
+            name: "Who is the youngest in the class?",
+            answerHint: "〇〇 is the youngest.",
+            num: "⑥"
+          },
+          {
+            id: "add_1796278386859_6",
+            name: "Who is the fastest runner in the class?",
+            answerHint: "〇〇 is the fastest.",
+            num: "⑦"
+          },
+          {
+            id: "add_1796278386859_7",
+            name: "Who is the funniest in the class?",
+            answerHint: "〇〇 is the funniest.",
+            num: "⑧"
+          },
+          {
+            id: "add_1796278386859_8",
+            name: "Who is the quietest in the class?",
+            answerHint: "〇〇 is the quietest.",
+            num: "⑨"
+          },
+          {
+            id: "add_1796278386859_9",
+            name: "Who is the strongest in the class?",
+            answerHint: "〇〇 is the strongest.",
+            num: "⑩"
+          },
+          {
+            id: "add_1796278386859_10",
+            name: "Who is the busiest in your family?",
+            answerHint: "My mother is the busiest. / father / brother / sister",
+            num: "⑪"
+          },
+          {
+            id: "add_1796278386859_11",
+            name: "What is the most popular sport in Japan?",
+            answerHint: "Baseball is the most popular. / Soccer / Sumo",
+            num: "⑫"
+          },
+          {
+            id: "edit_1796278689728_z9fe",
+            name: "Who is the oldest in the class?",
+            answerHint: "〇〇 is the oldest.",
+            num: "⑬"
+          }
+        ]
+      },
+      {
+        id: "custom_1796278888896",
+        shortName: "新しいガチャ",
+        title: "新しいガチャ",
+        bgIcon: "🍀",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "item_1796278888896_0",
+            name: "How long have you lived in this town?",
+            answerHint: "For 期間.　/10 years / 1 year / 2 months / 3 weeks / 1 day",
+            num: "①"
+          }
+        ]
+      },
+      {
+        id: "custom_1796599343134",
+        shortName: "新しいガチャ",
+        title: "新しいガチャ",
+        bgIcon: "🌼",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "item_1796599343134_0",
+            name: "What is your favorite sport?",
+            answerHint: "My favorite sport is soccer. / basketball / tennis",
+            num: "①"
+          }
+        ]
+      },
+      {
+        id: "custom_1797465600000",
+        shortName: "Are you a〜",
+        title: "Are you a〜",
+        bgIcon: "🍎",
+        capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+        items: [
+          {
+            id: "add_1797465600000_0",
+            name: "Are you a student?",
+            answerHint: "Yes I am. / No I'm not.",
+            num: "①"
+          },
+          {
+            id: "add_1797465600000_1",
+            name: "Are you a soccer fan?",
+            answerHint: "Yes I am. / No I'm not.",
+            num: "②"
+          },
+          {
+            id: "add_1797465600000_2",
+            name: "Are you a good cook?",
+            answerHint: "Yes, I am. I can make curry. / No, I'm not.",
+            num: "③"
+          },
+          {
+            id: "add_1797465600000_3",
+            name: "Are you a baseball fan?",
+            answerHint: "Yes, I am. I like the Hanshin Tigers. / Giants / Carp / No, I'm not.",
+            num: "④"
+          },
+          {
+            id: "add_1797465600000_4",
+            name: "Are you a morning person?",
+            answerHint: "Yes, I am. I get up early. / No, I'm not. I'm sleepy in the morning.",
+            num: "⑤"
+          },
+          {
+            id: "add_1797465600000_5",
+            name: "Are you a good singer?",
+            answerHint: "Yes, I am. / No, I'm not. But I'm a good dancer.",
+            num: "⑥"
+          },
+          {
+            id: "add_1797465600000_6",
+            name: "Are you a fast runner?",
+            answerHint: "Yes, I am. / No, I'm not. But I'm a good swimmer.",
+            num: "⑦"
+          },
+          {
+            id: "add_1797465600000_7",
+            name: "Are you an only child?",
+            answerHint: "Yes, I am. / No, I'm not. I have a brother. / a sister",
+            num: "⑧"
+          },
+          {
+            id: "add_1797465600000_8",
+            name: "Are you a member of a club?",
+            answerHint: "Yes, I am. I'm in the tennis club. / brass band / basketball club / No, I'm not.",
+            num: "⑨"
+          },
+          {
+            id: "add_1797465600000_9",
+            name: "Are you a big eater?",
+            answerHint: "Yes, I am. I eat three bowls of rice! / No, I'm not.",
+            num: "⑩"
+          },
+          {
+            id: "add_1797465600000_10",
+            name: "Are you a Pokemon fan?",
+            answerHint: "Yes, I am. My favorite Pokemon is Pikachu. / Eevee / No, I'm not.",
+            num: "⑪"
+          }
+        ]
+      }
+    ];
+
+
+    let GACHA_MACHINES = JSON.parse(JSON.stringify(INITIAL_MACHINES));
+
+    // INITIAL_MACHINES（このファイルに書かれた質問）の指紋。
+    // ファイルの質問を更新して公開し直したとき、生徒のiPadに残っている古い質問データを新しいものに置き換えるために使う。
+    const INITIAL_MACHINES_VERSION = (function hashString(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+      return 'v' + (h >>> 0).toString(36);
+    })(JSON.stringify(INITIAL_MACHINES));
+
+    function formatCircleNumber(index) {
+      return CIRCLE_NUMS[index] || `(${index + 1})`;
+    }
+
+    function getCurrentMachine() {
+      return GACHA_MACHINES[state.currentMachineIndex] || GACHA_MACHINES[0];
+    }
+
+    /**
+     * 2. Web Audio API 効果音エンジン
+     */
+    class SoundEffects {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          // iPadでは他のアプリから戻ると 'interrupted' 状態になるため、running 以外は再開する
+          if (this.ctx && this.ctx.state !== 'running') {
+            this.ctx.resume().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      playTone(freq, type, duration, delay = 0, vol = 0.12) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration);
+        } catch (e) {}
+      }
+
+      playCoin() {
+        this.playTone(987.77, 'sine', 0.12, 0, 0.14);
+        this.playTone(1318.51, 'sine', 0.25, 0.08, 0.14);
+      }
+
+      playCrank() {
+        for (let i = 0; i < 6; i++) {
+          this.playTone(220 + i * 25, 'triangle', 0.06, i * 0.1, 0.12);
+        }
+      }
+
+      playDrop() {
+        this.playTone(320, 'sine', 0.12, 0, 0.15);
+        this.playTone(220, 'sine', 0.15, 0.12, 0.12);
+      }
+
+      playOpen() {
+        this.playTone(523.25, 'triangle', 0.15, 0, 0.14);
+        this.playTone(659.25, 'triangle', 0.15, 0.08, 0.14);
+        this.playTone(783.99, 'triangle', 0.2, 0.16, 0.14);
+        this.playTone(1046.5, 'sine', 0.35, 0.24, 0.16);
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+    }
+
+    const sfx = new SoundEffects();
+
+    /**
+     * 3. 英語音声読み上げ
+     */
+    // iPadの言語設定が日本語でも、必ずアメリカ英語(en-US)の声で読み上げる。
+    // utter.lang だけでは日本語の声が英語を読んでしまう端末があるため、en-US の声を明示的に選ぶ。
+    const PREFERRED_EN_US_VOICE_NAMES = [
+      'samantha', 'ava', 'allison', 'susan', 'zoe', 'nicky', 'evan', 'tom', 'alex', 'aaron', 'nathan', 'joelle', 'noelle',
+      'google us english', 'microsoft aria', 'microsoft jenny', 'microsoft guy', 'microsoft zira', 'microsoft david'
+    ];
+    // macOS/iOS の「おもしろ音声」（ロボット声・歌声など）は授業向きではないので除外
+    const NOVELTY_VOICE_NAMES = [
+      'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'good news', 'jester', 'organ',
+      'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'deranged', 'hysterical', 'pipe organ', 'junior', 'ralph', 'kathy', 'fred'
+    ];
+    let cachedEnUsVoice = null;
+
+    function normalizeVoiceLang(lang) {
+      return String(lang || '').replace('_', '-').toLowerCase();
+    }
+
+    function pickEnUsVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      const usable = voices.filter(v => {
+        const name = String(v.name || '').toLowerCase();
+        return !NOVELTY_VOICE_NAMES.some(n => name === n || name.startsWith(n + ' '));
+      });
+      const scoreVoice = (v) => {
+        const lang = normalizeVoiceLang(v.lang);
+        const name = String(v.name || '').toLowerCase();
+        let score = 0;
+        if (lang === 'en-us') score += 100;
+        else if (lang.startsWith('en')) score += 20;
+        else return -1;
+        const prefIdx = PREFERRED_EN_US_VOICE_NAMES.findIndex(p => name.includes(p));
+        if (prefIdx !== -1) score += 40 - prefIdx;
+        if (/enhanced|premium|natural/.test(name)) score += 5;
+        if (v.localService) score += 3;
+        return score;
+      };
+      let best = null;
+      let bestScore = -1;
+      usable.forEach(v => {
+        const s = scoreVoice(v);
+        if (s > bestScore) { best = v; bestScore = s; }
+      });
+      return bestScore >= 0 ? best : null;
+    }
+
+    function refreshEnUsVoice() {
+      const v = pickEnUsVoice();
+      if (v) cachedEnUsVoice = v;
+      return cachedEnUsVoice;
+    }
+
+    if ('speechSynthesis' in window) {
+      refreshEnUsVoice();
+      // 声の一覧は後から読み込まれることがある（Chrome / iPad）
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', refreshEnUsVoice);
+      } else {
+        window.speechSynthesis.onvoiceschanged = refreshEnUsVoice;
+      }
+    }
+
+    function speakEnglishText(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        const synth = window.speechSynthesis;
+        // 再生中のときだけ止める（cancel直後のspeakが無視されるiPadの不具合を避ける）
+        if (synth.speaking || synth.pending) synth.cancel();
+        if (synth.paused) synth.resume();
+        const utter = new SpeechSynthesisUtterance(text);
+        const voice = cachedEnUsVoice || refreshEnUsVoice();
+        if (voice) utter.voice = voice;
+        utter.lang = 'en-US';
+        utter.rate = 0.92;
+        synth.speak(utter);
+      } catch (e) {}
+    }
+
+    /**
+     * 4. アプリ状態＆ストレージ保存・読込
+     */
+    const state = {
+      currentMachineIndex: 9, // 添付ファイルの初期アクティブタブ（10番目: 新しいガチャ）
+      inventory: {},
+      totalPulls: 0,
+      recentHistory: [],
+      noDuplicateMode: true, // 「まだ出ていない質問を優先する」は最初からオン
+      isStudentLocked: false, // 編集・エクスポート時はfalse、書き出し後HTMLのみtrueになる
+      isAnimating: false
+    };
+
+    function safeGetStorage(key) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function getActiveStorageKey() {
+      if (window.__STANDALONE_GACHA_DATA__ && window.__STANDALONE_GACHA_DATA__.storageKey) {
+        return window.__STANDALONE_GACHA_DATA__.storageKey;
+      }
+      return STORAGE_KEY;
+    }
+
+    function saveState(showToastFlag = false) {
+      const payload = {
+        machines: GACHA_MACHINES,
+        currentMachineIndex: state.currentMachineIndex,
+        inventory: state.inventory,
+        totalPulls: state.totalPulls,
+        baseVersion: INITIAL_MACHINES_VERSION
+      };
+      safeSetStorage(getActiveStorageKey(), JSON.stringify(payload));
+      if (showToastFlag) {
+        const machine = getCurrentMachine();
+        showSaveToast(`✅ 「${machine.title}」を保存しました！`);
+      }
+    }
+
+    function showSaveToast(message) {
+      const toast = document.getElementById('save-toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._hideTimer);
+      toast._hideTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function applyManagementButtonsUI() {
+      const mgmtBtns = ['btn-open-gsite-export', 'btn-quick-save', 'btn-open-edit', 'btn-open-transfer'];
+      mgmtBtns.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (state.isStudentLocked) {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        } else {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        }
+      });
+    }
+
+    /**
+     * 生徒専用ロック付きの完全なスタンドアロンHTML文字列を生成する共通関数
+     */
+    function buildStandaloneHtmlString() {
+      if (typeof syncDraftInputsFromDOM === 'function') {
+        syncDraftInputsFromDOM();
+      }
+      saveState(false);
+
+      const allMachinesSnapshot = JSON.parse(JSON.stringify(GACHA_MACHINES));
+      const allInventorySnapshot = JSON.parse(JSON.stringify(state.inventory));
+      const currentIdxSnapshot = state.currentMachineIndex;
+      const totalPullsSnapshot = state.totalPulls;
+
+      const docClone = document.documentElement.cloneNode(true);
+
+      docClone.querySelectorAll('script[data-standalone-payload="true"]').forEach(el => el.remove());
+
+      // エクスポートされたHTMLでは生徒が生徒画面以外を開けないよう管理ボタンを非表示化
+      ['btn-open-gsite-export', 'btn-quick-save', 'btn-open-edit', 'btn-open-transfer'].forEach(bid => {
+        const btnEl = docClone.querySelector('#' + bid);
+        if (btnEl) {
+          btnEl.classList.add('hidden');
+          btnEl.classList.remove('flex');
+        }
+      });
+
+      const clonedToast = docClone.querySelector('#save-toast');
+      if (clonedToast) clonedToast.classList.add('hidden');
+      const clonedSlot = docClone.querySelector('#dropped-capsule-slot');
+      if (clonedSlot) clonedSlot.innerHTML = '';
+      ['result-modal', 'item-detail-modal', 'confirm-modal', 'edit-modal', 'transfer-modal', 'gsite-export-modal', 'reorder-modal'].forEach(mid => {
+        const mEl = docClone.querySelector('#' + mid);
+        if (mEl) {
+          mEl.classList.add('hidden');
+          mEl.classList.remove('flex');
+        }
+      });
+
+      const snapshotObj = {
+        storageKey: 'small_talk_gacha_standalone_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        studentOnly: true,
+        machines: allMachinesSnapshot,
+        currentMachineIndex: currentIdxSnapshot,
+        inventory: allInventorySnapshot,
+        totalPulls: totalPullsSnapshot
+      };
+      const encodedSnapshot = btoa(unescape(encodeURIComponent(JSON.stringify(snapshotObj))));
+
+      const injectScript = document.createElement('script');
+      injectScript.setAttribute('data-standalone-payload', 'true');
+      injectScript.textContent = `
+        try {
+          window.__STANDALONE_GACHA_DATA__ = JSON.parse(decodeURIComponent(escape(atob("${encodedSnapshot}"))));
+        } catch (e) {}
+      `;
+      const headEl = docClone.querySelector('head');
+      if (headEl) {
+        headEl.insertBefore(injectScript, headEl.firstChild);
+      }
+
+      return '<!DOCTYPE html>\n' + docClone.outerHTML;
+    }
+
+    /**
+     * 独立したHTMLファイルとしてダウンロード保存
+     */
+    function exportStandaloneHtmlFile() {
+      const fullHtml = buildStandaloneHtmlString();
+      const machine = getCurrentMachine();
+      const safeTitle = (machine.title || 'small_talk_gacha').replace(/[\\/:*?"<>|]/g, '_');
+      const fileName = `small_talk_gacha_${safeTitle}.html`;
+
+      try {
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showSaveToast(`💾 「${fileName}」を保存しました！（生徒専用モードで保存済み）`);
+      } catch (e) {
+        openGoogleSiteExportModal();
+      }
+    }
+
+    /**
+     * クリップボードコピー＆Googleサイト用エクスポート
+     */
+    async function executeCopyToClipboard(text) {
+      let copied = false;
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.style.position = 'fixed';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(tempArea);
+      } catch (e) {}
+
+      if (!copied) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          }
+        } catch (e) {}
+      }
+      return copied;
+    }
+
+    async function openGoogleSiteExportModal() {
+      const fullHtml = buildStandaloneHtmlString();
+      const rawBox = document.getElementById('gsite-raw-html-box');
+      if (rawBox) rawBox.value = fullHtml;
+
+      const copied = await executeCopyToClipboard(fullHtml);
+      const statusEl = document.getElementById('gsite-copy-status');
+      const manualDetails = document.getElementById('gsite-manual-details');
+
+      if (statusEl) {
+        if (copied) {
+          sfx.playCoin();
+          statusEl.className = 'rounded-xl p-3 text-xs sm:text-sm font-black text-center bg-[#e6f2e4] text-[#2f5429] border-2 border-[#8ab382]';
+          statusEl.innerHTML = `✅ Googleサイト用コードをコピーしました！<br><span class="text-xs font-bold text-[#3d6637]">（全${GACHA_MACHINES.length}セット・生徒専用ロック済み）</span>`;
+          if (manualDetails) manualDetails.open = false;
+        } else {
+          statusEl.className = 'rounded-xl p-3 text-xs sm:text-sm font-black text-center bg-[#faebe8] text-[#a63423] border-2 border-[#e3b1a8]';
+          statusEl.innerHTML = `⚠️ 自動コピーが制限されました。<br><span class="text-xs font-bold">下の「手動コピー用コード」から全選択してコピーしてください。</span>`;
+          if (manualDetails) manualDetails.open = true;
+        }
+      }
+
+      const modal = document.getElementById('gsite-export-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeGoogleSiteExportModal() {
+      const modal = document.getElementById('gsite-export-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function copyGoogleSiteHtmlCode() {
+      const rawBox = document.getElementById('gsite-raw-html-box');
+      const fullHtml = rawBox && rawBox.value ? rawBox.value : buildStandaloneHtmlString();
+      const copied = await executeCopyToClipboard(fullHtml);
+      const statusEl = document.getElementById('gsite-copy-status');
+      if (statusEl) {
+        if (copied) {
+          sfx.playCoin();
+          statusEl.className = 'rounded-xl p-3 text-xs sm:text-sm font-black text-center bg-[#e6f2e4] text-[#2f5429] border-2 border-[#8ab382]';
+          statusEl.innerHTML = `✅ Googleサイト用コードを再度コピーしました！<br><span class="text-xs font-bold text-[#3d6637]">（全${GACHA_MACHINES.length}セット・生徒専用ロック済み）</span>`;
+        } else {
+          statusEl.className = 'rounded-xl p-3 text-xs sm:text-sm font-black text-center bg-[#faebe8] text-[#a63423] border-2 border-[#e3b1a8]';
+          statusEl.innerHTML = `⚠️ 自動コピーが制限されました。<br><span class="text-xs font-bold">下の「手動コピー用コード」からコピーしてください。</span>`;
+        }
+      }
+    }
+
+    function loadState() {
+      try {
+        if (window.__STANDALONE_GACHA_DATA__) {
+          const sa = window.__STANDALONE_GACHA_DATA__;
+          if (sa.studentOnly) {
+            state.isStudentLocked = true;
+          }
+          const saRaw = safeGetStorage(sa.storageKey);
+          if (saRaw) {
+            const parsedSa = JSON.parse(saRaw);
+            if (Array.isArray(parsedSa.machines) && parsedSa.machines.length > 0) {
+              GACHA_MACHINES = parsedSa.machines;
+            }
+            if (typeof parsedSa.currentMachineIndex === 'number') {
+              state.currentMachineIndex = Math.max(0, Math.min(parsedSa.currentMachineIndex, GACHA_MACHINES.length - 1));
+            }
+            if (parsedSa.inventory) state.inventory = parsedSa.inventory;
+            if (typeof parsedSa.totalPulls === 'number') state.totalPulls = parsedSa.totalPulls;
+          } else {
+            if (Array.isArray(sa.machines) && sa.machines.length > 0) {
+              GACHA_MACHINES = sa.machines;
+            }
+            state.currentMachineIndex = typeof sa.currentMachineIndex === 'number'
+              ? Math.max(0, Math.min(sa.currentMachineIndex, GACHA_MACHINES.length - 1))
+              : 9;
+            state.inventory = sa.inventory || {};
+            state.totalPulls = sa.totalPulls || 0;
+            saveState(false);
+          }
+          return;
+        }
+
+        const raw = safeGetStorage(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const isSameFileVersion = parsed.baseVersion === INITIAL_MACHINES_VERSION;
+          if (!isSameFileVersion && Array.isArray(parsed.machines)) {
+            // ファイルの質問が更新された：古いデータは念のため別名で残し、新しい質問を使う（出た回数は引き継ぐ）
+            safeSetStorage(STORAGE_KEY + '_backup_' + (parsed.baseVersion || 'old'), raw);
+          }
+          if (isSameFileVersion && Array.isArray(parsed.machines) && parsed.machines.length > 0) {
+            GACHA_MACHINES = parsed.machines;
+          }
+          if (typeof parsed.currentMachineIndex === 'number') {
+            state.currentMachineIndex = Math.max(0, Math.min(parsed.currentMachineIndex, GACHA_MACHINES.length - 1));
+          }
+          if (parsed.inventory) state.inventory = parsed.inventory;
+          if (typeof parsed.totalPulls === 'number') state.totalPulls = parsed.totalPulls;
+        }
+      } catch (e) {}
+    }
+
+    /**
+     * 5. ガラスケース内のカプセルイラスト描画
+     */
+    const FRONT_CAPSULE_POSITIONS = [
+      { cx: 102, cy: 246, r: 17, rot: -25 },
+      { cx: 138, cy: 248, r: 18, rot: 35 },
+      { cx: 175, cy: 246, r: 17, rot: -15 },
+      { cx: 212, cy: 248, r: 18, rot: 48 },
+      { cx: 246, cy: 247, r: 17, rot: -40 },
+      { cx: 94,  cy: 215, r: 17, rot: 22 },
+      { cx: 128, cy: 218, r: 18, rot: -32 },
+      { cx: 164, cy: 215, r: 17, rot: 14 },
+      { cx: 198, cy: 217, r: 18, rot: -55 },
+      { cx: 234, cy: 216, r: 17, rot: 28 },
+      { cx: 108, cy: 185, r: 17, rot: -18 },
+      { cx: 144, cy: 188, r: 18, rot: 42 },
+      { cx: 180, cy: 185, r: 17, rot: -28 },
+      { cx: 216, cy: 187, r: 18, rot: 18 },
+      { cx: 96,  cy: 155, r: 17, rot: 35 },
+      { cx: 132, cy: 158, r: 17, rot: -22 },
+      { cx: 168, cy: 156, r: 17, rot: 50 },
+      { cx: 204, cy: 158, r: 17, rot: -38 },
+      { cx: 118, cy: 129, r: 16, rot: 15 },
+      { cx: 156, cy: 130, r: 16, rot: -45 }
+    ];
+
+    function renderDomeCapsules() {
+      const container = document.getElementById('dome-capsules-front');
+      if (!container) return;
+      const machine = getCurrentMachine();
+      const colors = machine.capsuleColors || DEFAULT_CAPSULE_COLORS;
+
+      // 色が変わらないときは描き直さない（ガチャを回すたびに20個のSVGを作り直していたのを省略）
+      const renderKey = colors.join(',');
+      if (container.dataset.renderKey === renderKey && container.childElementCount > 0) return;
+      container.dataset.renderKey = renderKey;
+
+      let svgHtml = '';
+      FRONT_CAPSULE_POSITIONS.forEach((pos, idx) => {
+        const col = colors[idx % colors.length];
+        const delay = (idx % 5) * 0.06;
+        svgHtml += `
+          <g class="svg-dome-capsule" style="animation-delay: ${delay}s">
+            <g transform="translate(${pos.cx}, ${pos.cy}) rotate(${pos.rot})">
+              <circle cx="0" cy="0" r="${pos.r}" fill="#fffef8" stroke="#593e25" stroke-width="1.5"></circle>
+              <path d="M -${pos.r} 0 A ${pos.r} ${pos.r} 0 0 0 ${pos.r} 0 Z" fill="${col}" stroke="#593e25" stroke-width="1.5"></path>
+              <line x1="-${pos.r}" y1="0" x2="${pos.r}" y2="0" stroke="#593e25" stroke-width="1.4"></line>
+              <ellipse cx="-${pos.r * 0.32}" cy="-${pos.r * 0.36}" rx="${pos.r * 0.28}" ry="${pos.r * 0.14}" transform="rotate(-25 -${pos.r * 0.32} -${pos.r * 0.36})" fill="#ffffff" opacity="0.85"></ellipse>
+            </g>
+          </g>
+        `;
+      });
+      container.innerHTML = svgHtml;
+    }
+
+    /**
+     * 6. UI全体の描画・更新
+     */
+    function moveMachineOrder(fromIdx, toIdx) {
+      if (state.isAnimating) return;
+      if (toIdx < 0 || toIdx >= GACHA_MACHINES.length || fromIdx === toIdx) return;
+
+      const currentMachineId = getCurrentMachine().id;
+      const [moved] = GACHA_MACHINES.splice(fromIdx, 1);
+      GACHA_MACHINES.splice(toIdx, 0, moved);
+
+      // 現在選択中のガチャを追従させる
+      const newActiveIdx = GACHA_MACHINES.findIndex(m => m.id === currentMachineId);
+      if (newActiveIdx !== -1) {
+        state.currentMachineIndex = newActiveIdx;
+      }
+
+      saveState(false);
+      updateMachineUI();
+      const reorderModal = document.getElementById('reorder-modal');
+      if (reorderModal && !reorderModal.classList.contains('hidden')) {
+        renderReorderMachinesList();
+      }
+    }
+
+    function openReorderModal() {
+      renderReorderMachinesList();
+      const modal = document.getElementById('reorder-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeReorderModal() {
+      const modal = document.getElementById('reorder-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderReorderMachinesList() {
+      const listEl = document.getElementById('reorder-machines-list');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      GACHA_MACHINES.forEach((m, idx) => {
+        const isFirst = idx === 0;
+        const isLast = idx === GACHA_MACHINES.length - 1;
+        const isCurrent = idx === state.currentMachineIndex;
+
+        const row = document.createElement('div');
+        row.className = isCurrent
+          ? 'flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#f1f7ef] border-2 border-[#5c8656] shadow-sm'
+          : 'flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#fffdf7] border-2 border-[#dec8a4]';
+
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-6 h-6 rounded-full bg-[#e6dac3] text-[#5c4328] text-xs font-black flex items-center justify-center">
+              ${idx + 1}
+            </span>
+            <span class="font-black text-sm text-[#3a2818] truncate">${escapeHtml(m.shortName || m.title)}</span>
+            <span class="shrink-0 text-[10px] font-bold text-[#78634a]">(${m.items.length}問)</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-move-from="${idx}" data-move-to="${idx - 1}" ${isFirst ? 'disabled' : ''} title="1つ前へ" class="btn-reorder-step w-8 h-8 rounded-xl bg-[#efe5d1] hover:bg-[#e2d2b5] disabled:opacity-35 disabled:pointer-events-none text-[#47321d] font-black text-sm border border-[#cbb082] transition cursor-pointer">
+              ↑
+            </button>
+            <button type="button" data-move-from="${idx}" data-move-to="${idx + 1}" ${isLast ? 'disabled' : ''} title="1つ後ろへ" class="btn-reorder-step w-8 h-8 rounded-xl bg-[#efe5d1] hover:bg-[#e2d2b5] disabled:opacity-35 disabled:pointer-events-none text-[#47321d] font-black text-sm border border-[#cbb082] transition cursor-pointer">
+              ↓
+            </button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      listEl.querySelectorAll('.btn-reorder-step').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const from = parseInt(e.currentTarget.getAttribute('data-move-from'), 10);
+          const to = parseInt(e.currentTarget.getAttribute('data-move-to'), 10);
+          moveMachineOrder(from, to);
+        });
+      });
+    }
+
+    function renderSavedMachineTabs() {
+      const bar = document.getElementById('saved-machines-bar');
+      if (!bar) return;
+      bar.innerHTML = '';
+
+      GACHA_MACHINES.forEach((m, idx) => {
+        const isActive = idx === state.currentMachineIndex;
+        const canReorder = !state.isStudentLocked && GACHA_MACHINES.length > 1;
+
+        if (isActive && canReorder) {
+          const isFirst = idx === 0;
+          const isLast = idx === GACHA_MACHINES.length - 1;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'shrink-0 flex items-center gap-1 px-2 py-1.5 rounded-full bg-[#5c8656] text-[#fffdf7] font-black text-xs sm:text-sm border-2 border-[#47321d] shadow-sm';
+          wrapper.innerHTML = `
+            <button type="button" class="btn-tab-left w-6 h-6 rounded-full bg-white/20 hover:bg-white/35 disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center text-[11px] font-black transition cursor-pointer" ${isFirst ? 'disabled' : ''} title="左へ移動">◀</button>
+            <span class="px-1.5 flex items-center">${escapeHtml(m.shortName || m.title)}</span>
+            <button type="button" class="btn-tab-right w-6 h-6 rounded-full bg-white/20 hover:bg-white/35 disabled:opacity-30 disabled:pointer-events-none flex items-center justify-center text-[11px] font-black transition cursor-pointer" ${isLast ? 'disabled' : ''} title="右へ移動">▶</button>
+          `;
+          wrapper.querySelector('.btn-tab-left').addEventListener('click', (e) => {
+            e.stopPropagation();
+            moveMachineOrder(idx, idx - 1);
+          });
+          wrapper.querySelector('.btn-tab-right').addEventListener('click', (e) => {
+            e.stopPropagation();
+            moveMachineOrder(idx, idx + 1);
+          });
+          bar.appendChild(wrapper);
+        } else {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isActive
+            ? 'shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#5c8656] text-[#fffdf7] font-black text-xs sm:text-sm border-2 border-[#47321d] shadow-sm transition cursor-pointer'
+            : 'shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#fffdf7]/90 hover:bg-[#f2e8d5] text-[#47321d] font-extrabold text-xs sm:text-sm border-2 border-[#cbb082] transition cursor-pointer';
+          btn.textContent = m.shortName || m.title;
+          btn.addEventListener('click', () => {
+            if (state.isAnimating) return;
+            state.currentMachineIndex = idx;
+            state.recentHistory = [];
+            saveState(false);
+            updateMachineUI();
+          });
+          bar.appendChild(btn);
+        }
+      });
+
+      if (!state.isStudentLocked) {
+        const addTab = document.createElement('button');
+        addTab.type = 'button';
+        addTab.className = 'shrink-0 flex items-center gap-1 px-3.5 py-2 rounded-full bg-[#f5efe0] hover:bg-[#e8decb] text-[#5c8656] font-black text-xs sm:text-sm border-2 border-dashed border-[#5c8656] transition cursor-pointer';
+        addTab.innerHTML = '<span>＋</span><span>新しいガチャ</span>';
+        addTab.addEventListener('click', () => openEditModal(true));
+        bar.appendChild(addTab);
+
+        if (GACHA_MACHINES.length > 1) {
+          const reorderTab = document.createElement('button');
+          reorderTab.type = 'button';
+          reorderTab.title = '一覧からガチャの順番をまとめて入れ替えます';
+          reorderTab.className = 'shrink-0 flex items-center gap-1 px-3 py-2 rounded-full bg-[#f5efe0] hover:bg-[#e8decb] text-[#694f35] font-black text-xs sm:text-sm border-2 border-[#cbb082] transition cursor-pointer';
+          reorderTab.innerHTML = '<span>🔀</span><span>順番</span>';
+          reorderTab.addEventListener('click', openReorderModal);
+          bar.appendChild(reorderTab);
+        }
+      }
+    }
+
+    function updateMachineUI() {
+      const machine = getCurrentMachine();
+      const totalItems = machine.items.length;
+
+      // ヘッダー・バッジのタイトル更新
+      const headerTitle = document.getElementById('header-app-title');
+      const headerSub = document.getElementById('header-app-subtitle');
+      const machineTitle = document.getElementById('machine-title');
+      const machineTag = document.getElementById('machine-tag');
+      const lineupTitle = document.getElementById('lineup-header-title');
+
+      if (headerTitle) headerTitle.textContent = machine.title;
+      if (headerSub) headerSub.textContent = `small talk gacha 無料（全${totalItems}種）`;
+      if (machineTitle) machineTitle.textContent = machine.title;
+      if (machineTag) machineTag.textContent = `全${totalItems}種`;
+      if (lineupTitle) lineupTitle.innerHTML = `<span>📋</span> 中身の質問（全${totalItems}問）`;
+      document.title = `${machine.title} - small talk gacha 無料`;
+
+      renderSavedMachineTabs();
+      renderDomeCapsules();
+
+      // 出現済みカウント＆リスト描画
+      let doneCount = 0;
+      const grid = document.getElementById('lineup-preview-grid');
+      if (grid) {
+        grid.innerHTML = '';
+        machine.items.forEach((item, idx) => {
+          const count = state.inventory[item.id] || 0;
+          if (count > 0) doneCount++;
+          const numLabel = item.num || formatCircleNumber(idx);
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = count > 0
+            ? 'w-full text-left flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-2xl bg-[#f1f7ef] hover:bg-[#e4f0e1] border-2 border-[#8ab382] transition cursor-pointer'
+            : 'w-full text-left flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-2xl bg-[#fbf6ec] hover:bg-[#f2e8d5] border border-[#dec8a4] transition cursor-pointer';
+
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="shrink-0 w-7 h-7 rounded-full ${count > 0 ? 'bg-[#5c8656] text-white' : 'bg-[#e6dac3] text-[#5c4328]'} text-xs font-black flex items-center justify-center">
+                ${escapeHtml(numLabel)}
+              </span>
+              <span class="font-extrabold text-xs sm:text-sm text-[#3a2818] truncate">${escapeHtml(item.name)}</span>
+            </div>
+            <span class="shrink-0 text-[11px] font-black px-2 py-0.5 rounded-full ${count > 0 ? 'bg-[#5c8656] text-white' : 'bg-[#efe5d1] text-[#78634a]'}">
+              ${count > 0 ? `${count}回` : '未'}
+            </span>
+          `;
+          card.addEventListener('click', () => openItemDetail(item, idx));
+          grid.appendChild(card);
+        });
+      }
+
+      const compBadge = document.getElementById('machine-comp-badge');
+      if (compBadge) {
+        compBadge.textContent = `${doneCount} / ${totalItems} 済`;
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * 7. ガチャ抽選＆アニメーション実行
+     */
+    function pickNextItem() {
+      const machine = getCurrentMachine();
+      const items = machine.items;
+      if (!items || items.length === 0) return null;
+
+      let candidates = items;
+
+      if (state.noDuplicateMode) {
+        // まだ出ていない質問（＝出た回数が一番少ない質問）から選ぶ。
+        // 全部出たあとも、回数が少ない順に一巡するので同じ質問ばかり出ない。
+        const countOf = (it) => state.inventory[it.id] || 0;
+        const minCount = Math.min(...items.map(countOf));
+        candidates = items.filter(it => countOf(it) === minCount);
+      }
+
+      if (candidates.length > 1 && state.recentHistory.length > 0) {
+        const lastId = state.recentHistory[state.recentHistory.length - 1];
+        const filtered = candidates.filter(it => it.id !== lastId);
+        if (filtered.length > 0) {
+          candidates = filtered;
+        }
+      }
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      const chosenIndex = items.findIndex(it => it.id === chosen.id);
+      return { item: chosen, index: chosenIndex };
+    }
+
+    function pullGacha() {
+      if (state.isAnimating) return;
+      const result = pickNextItem();
+      if (!result) return;
+
+      state.isAnimating = true;
+      const pullBtn = document.getElementById('btn-pull-1');
+      if (pullBtn) pullBtn.disabled = true;
+
+      const machine = getCurrentMachine();
+      const colors = machine.capsuleColors || DEFAULT_CAPSULE_COLORS;
+      const capColor = colors[result.index % colors.length];
+
+      // 1. コイン投入＆効果音
+      sfx.playCoin();
+      const animCoin = document.getElementById('anim-coin');
+      if (animCoin) {
+        animCoin.classList.remove('hidden');
+        setTimeout(() => animCoin.classList.add('hidden'), 450);
+      }
+
+      // 2. ハンドル回転＆ガラスケース内のカプセル揺れ
+      const crankLever = document.getElementById('crank-lever');
+      const domeContainer = document.getElementById('dome-container');
+      const droppedSlot = document.getElementById('dropped-capsule-slot');
+      if (droppedSlot) droppedSlot.innerHTML = '';
+
+      setTimeout(() => {
+        sfx.playCrank();
+        if (crankLever) {
+          crankLever.classList.remove('animate-crank-svg');
+          void crankLever.offsetWidth;
+          crankLever.classList.add('animate-crank-svg');
+        }
+        if (domeContainer) {
+          domeContainer.classList.add('is-shaking');
+        }
+      }, 220);
+
+      // 3. 取り出し口にカプセルが転がり出る
+      setTimeout(() => {
+        if (domeContainer) domeContainer.classList.remove('is-shaking');
+        sfx.playDrop();
+        if (droppedSlot) {
+          droppedSlot.innerHTML = `
+            <g class="animate-drop-svg">
+              <circle cx="0" cy="0" r="14" fill="#fffef8" stroke="#47321d" stroke-width="1.6"></circle>
+              <path d="M -14 0 A 14 14 0 0 0 14 0 Z" fill="${capColor}" stroke="#47321d" stroke-width="1.6"></path>
+              <line x1="-14" y1="0" x2="14" y2="0" stroke="#47321d" stroke-width="1.4"></line>
+            </g>
+          `;
+        }
+      }, 1050);
+
+      // 4. カプセル開封ステージ＆結果表示
+      setTimeout(() => {
+        openResultModal(result.item, result.index, capColor);
+        state.isAnimating = false;
+        if (pullBtn) pullBtn.disabled = false;
+      }, 1750);
+    }
+
+    function openResultModal(item, itemIndex, capColor) {
+      const modal = document.getElementById('result-modal');
+      const openStage = document.getElementById('capsule-opening-stage');
+      const resultCard = document.getElementById('single-result-card');
+      const halfTop = document.getElementById('cap-half-top');
+      const halfBottom = document.getElementById('cap-half-bottom');
+      const flash = document.getElementById('cap-flash');
+
+      const prevCount = state.inventory[item.id] || 0;
+      const newCount = prevCount + 1;
+      state.inventory[item.id] = newCount;
+      state.totalPulls += 1;
+      state.recentHistory.push(item.id);
+      if (state.recentHistory.length > 5) state.recentHistory.shift();
+      saveState(false);
+      updateMachineUI();
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      resultCard.classList.add('hidden');
+      openStage.classList.remove('hidden');
+      openStage.classList.add('flex');
+
+      halfBottom.style.backgroundColor = capColor;
+      halfTop.classList.remove('open-top');
+      halfBottom.classList.remove('open-bottom');
+      flash.style.transform = 'scale(0)';
+
+      setTimeout(() => {
+        sfx.playOpen();
+        halfTop.classList.add('open-top');
+        halfBottom.classList.add('open-bottom');
+        flash.style.transform = 'scale(2.2)';
+      }, 300);
+
+      setTimeout(() => {
+        openStage.classList.add('hidden');
+        openStage.classList.remove('flex');
+
+        document.getElementById('result-item-number').textContent = item.num || formatCircleNumber(itemIndex);
+        document.getElementById('result-item-name').textContent = item.name;
+        document.getElementById('result-owned-count').textContent = newCount;
+
+        const newBadge = document.getElementById('result-new-badge');
+        if (prevCount === 0) {
+          newBadge.classList.remove('hidden');
+        } else {
+          newBadge.classList.add('hidden');
+        }
+
+        const descEl = document.getElementById('result-item-desc');
+        const hintBtn = document.getElementById('btn-toggle-single-hint');
+        descEl.classList.add('hidden');
+        const hintHtml = buildHintHtml(item);
+        if (hintHtml) {
+          descEl.innerHTML = hintHtml;
+          hintBtn.classList.remove('hidden');
+          hintBtn.classList.add('inline-flex');
+          hintBtn.querySelector('span:last-child').textContent = 'ヒントを見る';
+        } else {
+          hintBtn.classList.add('hidden');
+          hintBtn.classList.remove('inline-flex');
+        }
+
+        const speakBtn = document.getElementById('btn-speak-single');
+        speakBtn.onclick = () => speakEnglishText(item.name);
+
+        resultCard.classList.remove('hidden');
+      }, 820);
+    }
+
+    function buildHintHtml(item) {
+      const parts = [];
+      if (item.answerHint && item.answerHint.trim()) {
+        parts.push(`<div><span class="font-black text-[#3d6637]">💬 答え方の例：</span><br><span class="font-bold text-[#3a2818]">${escapeHtml(item.answerHint)}</span></div>`);
+      }
+      return parts.join('');
+    }
+
+    function closeResultModal() {
+      const modal = document.getElementById('result-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * 8. 質問詳細ダイアログ（リストタップ時）
+     */
+    function openItemDetail(item, idx) {
+      const modal = document.getElementById('item-detail-modal');
+      document.getElementById('detail-number').textContent = item.num || formatCircleNumber(idx);
+      document.getElementById('detail-name').textContent = item.name;
+      document.getElementById('detail-count').textContent = state.inventory[item.id] || 0;
+
+      const descEl = document.getElementById('detail-desc');
+      const hintBtn = document.getElementById('btn-toggle-detail-hint');
+      descEl.classList.add('hidden');
+
+      const hintHtml = buildHintHtml(item);
+      if (hintHtml) {
+        descEl.innerHTML = hintHtml;
+        hintBtn.classList.remove('hidden');
+        hintBtn.classList.add('inline-flex');
+        hintBtn.querySelector('span:last-child').textContent = 'ヒントを見る';
+      } else {
+        hintBtn.classList.add('hidden');
+        hintBtn.classList.remove('inline-flex');
+      }
+
+      document.getElementById('btn-speak-detail').onclick = () => speakEnglishText(item.name);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeItemDetail() {
+      const modal = document.getElementById('item-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * 9. 質問をつくる・編集モーダル
+     */
+    let editDraft = null;
+    let isCreatingNewMachine = false;
+
+    function openEditModal(createNew = false) {
+      isCreatingNewMachine = createNew;
+      const modal = document.getElementById('edit-modal');
+      const heading = document.getElementById('edit-modal-heading');
+      const deleteBtn = document.getElementById('btn-delete-machine');
+
+      if (createNew) {
+        heading.textContent = '新しいガチャをつくる';
+        deleteBtn.classList.add('hidden');
+        const randomIcon = BG_ICONS_PALETTE[Math.floor(Math.random() * BG_ICONS_PALETTE.length)];
+        editDraft = {
+          id: 'custom_' + Date.now(),
+          shortName: '新しいガチャ',
+          title: '新しいガチャ',
+          bgIcon: randomIcon,
+          capsuleColors: [...DEFAULT_CAPSULE_COLORS],
+          items: [
+            {
+              id: 'item_' + Date.now() + '_0',
+              name: 'What is your favorite sport?',
+              answerHint: 'My favorite sport is soccer. / basketball / tennis',
+              num: '①'
+            }
+          ]
+        };
+      } else {
+        heading.textContent = '質問をつくる・編集する';
+        if (GACHA_MACHINES.length > 1) {
+          deleteBtn.classList.remove('hidden');
+        } else {
+          deleteBtn.classList.add('hidden');
+        }
+        editDraft = JSON.parse(JSON.stringify(getCurrentMachine()));
+      }
+
+      document.getElementById('edit-machine-title').value = editDraft.title;
+      renderEditItemsList();
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      const modal = document.getElementById('edit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editDraft = null;
+    }
+
+    function syncDraftInputsFromDOM() {
+      if (!editDraft) return;
+      const titleInput = document.getElementById('edit-machine-title');
+      if (titleInput) {
+        const val = titleInput.value.trim() || '無題のガチャ';
+        editDraft.title = val;
+        editDraft.shortName = val;
+      }
+      const rows = document.querySelectorAll('.edit-item-row');
+      rows.forEach((row, idx) => {
+        if (!editDraft.items[idx]) return;
+        const qInput = row.querySelector('.edit-q-name');
+        const hInput = row.querySelector('.edit-q-hint');
+        if (qInput) editDraft.items[idx].name = qInput.value.trim() || `Question ${idx + 1}`;
+        if (hInput) editDraft.items[idx].answerHint = hInput.value.trim();
+        editDraft.items[idx].num = formatCircleNumber(idx);
+      });
+    }
+
+    function renderEditItemsList() {
+      if (!editDraft) return;
+      const listEl = document.getElementById('edit-items-list');
+      document.getElementById('edit-items-count').textContent = editDraft.items.length;
+      listEl.innerHTML = '';
+
+      editDraft.items.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'edit-item-row bg-[#fffdf7] p-3.5 rounded-2xl border-2 border-[#dec8a4] space-y-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-[#5c8656] text-white text-xs font-black">${formatCircleNumber(idx)}</span>
+            ${editDraft.items.length > 1 ? `
+              <button type="button" data-del-idx="${idx}" class="btn-del-edit-item text-xs font-extrabold text-[#c95b42] hover:underline cursor-pointer">
+                削除
+              </button>
+            ` : ''}
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-[#5c4328] mb-0.5">英語の質問文</label>
+            <input type="text" class="edit-q-name w-full px-3 py-1.5 rounded-xl bg-[#fbf6ec] border border-[#cbb082] text-sm font-extrabold text-[#3a2818]" value="${escapeHtml(item.name)}" placeholder="例：What is your favorite food?">
+          </div>
+          <div>
+            <label class="block text-[11px] font-black text-[#5c4328] mb-0.5">答え方の例・ヒント（任意）</label>
+            <input type="text" class="edit-q-hint w-full px-3 py-1.5 rounded-xl bg-[#fbf6ec] border border-[#cbb082] text-xs font-medium text-[#47321d]" value="${escapeHtml(item.answerHint || '')}" placeholder="例：My favorite food is curry and rice.">
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+
+      listEl.querySelectorAll('.btn-del-edit-item').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          syncDraftInputsFromDOM();
+          const delIdx = parseInt(e.currentTarget.getAttribute('data-del-idx'), 10);
+          editDraft.items.splice(delIdx, 1);
+          renderEditItemsList();
+        });
+      });
+    }
+
+    function addEditItem() {
+      if (!editDraft) return;
+      syncDraftInputsFromDOM();
+      const nextIdx = editDraft.items.length;
+      editDraft.items.push({
+        id: 'edit_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: '',
+        answerHint: '',
+        num: formatCircleNumber(nextIdx)
+      });
+      renderEditItemsList();
+    }
+
+    function saveEditedMachine(asNew = false) {
+      if (!editDraft) return;
+      syncDraftInputsFromDOM();
+
+      if (asNew || isCreatingNewMachine) {
+        const newMachine = JSON.parse(JSON.stringify(editDraft));
+        newMachine.id = 'custom_' + Date.now();
+        newMachine.items = newMachine.items.map((it, i) => ({
+          ...it,
+          id: 'item_' + Date.now() + '_' + i,
+          num: formatCircleNumber(i)
+        }));
+        GACHA_MACHINES.push(newMachine);
+        state.currentMachineIndex = GACHA_MACHINES.length - 1;
+      } else {
+        GACHA_MACHINES[state.currentMachineIndex] = JSON.parse(JSON.stringify(editDraft));
+      }
+
+      saveState(true);
+      updateMachineUI();
+      closeEditModal();
+    }
+
+    function deleteCurrentMachine() {
+      if (GACHA_MACHINES.length <= 1) return;
+      const deletedTitle = getCurrentMachine().title;
+      GACHA_MACHINES.splice(state.currentMachineIndex, 1);
+      state.currentMachineIndex = Math.max(0, state.currentMachineIndex - 1);
+      saveState(false);
+      updateMachineUI();
+      closeEditModal();
+      showSaveToast(`🗑️ 「${deletedTitle}」を削除しました`);
+    }
+
+    /**
+     * 10. 人にわたす・もらう機能
+     */
+    function openTransferModal() {
+      const machine = getCurrentMachine();
+      document.getElementById('transfer-current-name').textContent = machine.title;
+      document.getElementById('paste-import-area').value = '';
+      const statusMsg = document.getElementById('transfer-status-msg');
+      statusMsg.classList.add('hidden');
+
+      const modal = document.getElementById('transfer-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTransferModal() {
+      const modal = document.getElementById('transfer-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function copyShareCode() {
+      const machine = getCurrentMachine();
+      const payload = JSON.stringify({
+        type: 'SMALL_TALK_GACHA_SHARE_V1',
+        machine: machine
+      });
+      const encoded = 'STGACHA:' + btoa(unescape(encodeURIComponent(payload)));
+      const copied = await executeCopyToClipboard(encoded);
+
+      const statusMsg = document.getElementById('transfer-status-msg');
+      statusMsg.classList.remove('hidden');
+      if (copied) {
+        sfx.playCoin();
+        statusMsg.className = 'rounded-xl p-3 text-xs font-extrabold text-center border bg-[#e6f2e4] text-[#2f5429] border-[#8ab382]';
+        statusMsg.textContent = `✅ 「${machine.title}」のデータをコピーしました！そのまま貼り付けて送ってください。`;
+      } else {
+        statusMsg.className = 'rounded-xl p-3 text-xs font-extrabold text-center border bg-[#faebe8] text-[#a63423] border-[#e3b1a8]';
+        statusMsg.textContent = '⚠️ コピーに失敗しました。もう一度お試しください。';
+      }
+    }
+
+    function applyPastedShareCode() {
+      const rawText = document.getElementById('paste-import-area').value.trim();
+      const statusMsg = document.getElementById('transfer-status-msg');
+      statusMsg.classList.remove('hidden');
+
+      try {
+        const match = rawText.match(/STGACHA:([A-Za-z0-9+/=]+)/);
+        if (!match) throw new Error('形式が正しくありません');
+
+        const decodedJson = decodeURIComponent(escape(atob(match[1])));
+        const parsed = JSON.parse(decodedJson);
+        if (!parsed || !parsed.machine || !Array.isArray(parsed.machine.items)) {
+          throw new Error('データ破損');
+        }
+
+        const importedMachine = parsed.machine;
+        importedMachine.id = 'imported_' + Date.now();
+        importedMachine.items = importedMachine.items.map((it, idx) => ({
+          ...it,
+          id: 'imp_item_' + Date.now() + '_' + idx,
+          num: formatCircleNumber(idx)
+        }));
+
+        GACHA_MACHINES.push(importedMachine);
+        state.currentMachineIndex = GACHA_MACHINES.length - 1;
+        saveState(false);
+        updateMachineUI();
+
+        sfx.playOpen();
+        statusMsg.className = 'rounded-xl p-3 text-xs font-extrabold text-center border bg-[#e6f2e4] text-[#2f5429] border-[#8ab382]';
+        statusMsg.textContent = `🎉 「${importedMachine.title}」を追加しました！`;
+        setTimeout(() => closeTransferModal(), 1200);
+      } catch (e) {
+        statusMsg.className = 'rounded-xl p-3 text-xs font-extrabold text-center border bg-[#faebe8] text-[#a63423] border-[#e3b1a8]';
+        statusMsg.textContent = '⚠️ 正しい共有データが見つかりませんでした。送られた文字をすべて貼り付けてください。';
+      }
+    }
+
+    /**
+     * 11. イベントリスナーの初期化
+     */
+    function bindEvents() {
+      // ガチャを回すボタン＆本体ハンドル
+      document.getElementById('btn-pull-1').addEventListener('click', pullGacha);
+      document.getElementById('handle-button').addEventListener('click', pullGacha);
+
+      // 結果モーダル操作
+      document.getElementById('btn-close-single').addEventListener('click', closeResultModal);
+      document.getElementById('btn-again-single').addEventListener('click', () => {
+        closeResultModal();
+        setTimeout(pullGacha, 150);
+      });
+      document.getElementById('btn-toggle-single-hint').addEventListener('click', (e) => {
+        const descEl = document.getElementById('result-item-desc');
+        const labelSpan = e.currentTarget.querySelector('span:last-child');
+        if (descEl.classList.contains('hidden')) {
+          descEl.classList.remove('hidden');
+          labelSpan.textContent = 'ヒントをかくす';
+        } else {
+          descEl.classList.add('hidden');
+          labelSpan.textContent = 'ヒントを見る';
+        }
+      });
+
+      // 詳細ダイアログ操作
+      document.getElementById('btn-close-detail').addEventListener('click', closeItemDetail);
+      document.getElementById('btn-toggle-detail-hint').addEventListener('click', (e) => {
+        const descEl = document.getElementById('detail-desc');
+        const labelSpan = e.currentTarget.querySelector('span:last-child');
+        if (descEl.classList.contains('hidden')) {
+          descEl.classList.remove('hidden');
+          labelSpan.textContent = 'ヒントをかくす';
+        } else {
+          descEl.classList.add('hidden');
+          labelSpan.textContent = 'ヒントを見る';
+        }
+      });
+
+      // かぶりなしモード切替
+      document.getElementById('toggle-no-dup').addEventListener('change', (e) => {
+        state.noDuplicateMode = e.target.checked;
+      });
+
+      // 回数リセット確認ダイアログ
+      document.getElementById('btn-reset-data').addEventListener('click', () => {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        const machine = getCurrentMachine();
+        machine.items.forEach(it => {
+          delete state.inventory[it.id];
+        });
+        state.recentHistory = [];
+        saveState(false);
+        updateMachineUI();
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        showSaveToast('🔄 出た回数をリセットしました');
+      });
+
+      // 編集・保存・共有・Googleサイト用エクスポート操作
+      document.getElementById('btn-quick-save').addEventListener('click', exportStandaloneHtmlFile);
+      document.getElementById('btn-open-gsite-export').addEventListener('click', openGoogleSiteExportModal);
+      document.getElementById('btn-close-gsite-export').addEventListener('click', closeGoogleSiteExportModal);
+      document.getElementById('btn-copy-gsite-html').addEventListener('click', copyGoogleSiteHtmlCode);
+      document.getElementById('btn-select-gsite-textarea').addEventListener('click', () => {
+        const box = document.getElementById('gsite-raw-html-box');
+        box.focus();
+        box.select();
+      });
+
+      document.getElementById('btn-open-edit').addEventListener('click', () => openEditModal(false));
+      document.getElementById('btn-close-edit').addEventListener('click', closeEditModal);
+      document.getElementById('btn-cancel-edit').addEventListener('click', closeEditModal);
+      document.getElementById('btn-add-edit-item').addEventListener('click', addEditItem);
+      document.getElementById('btn-save-overwrite').addEventListener('click', () => saveEditedMachine(false));
+      document.getElementById('btn-save-as-new').addEventListener('click', () => saveEditedMachine(true));
+      document.getElementById('btn-delete-machine').addEventListener('click', deleteCurrentMachine);
+
+      document.getElementById('btn-open-transfer').addEventListener('click', openTransferModal);
+      document.getElementById('btn-close-transfer').addEventListener('click', closeTransferModal);
+      document.getElementById('btn-copy-share-code').addEventListener('click', copyShareCode);
+      document.getElementById('btn-apply-paste-code').addEventListener('click', applyPastedShareCode);
+
+      document.getElementById('btn-close-reorder').addEventListener('click', closeReorderModal);
+      document.getElementById('btn-done-reorder').addEventListener('click', closeReorderModal);
+
+      // ミュート切替
+      document.getElementById('btn-mute').addEventListener('click', (e) => {
+        const muted = sfx.toggleMute();
+        e.currentTarget.textContent = muted ? '🔇' : '🔊';
+      });
+    }
+
+    // アプリ起動
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyManagementButtonsUI();
+      updateMachineUI();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
