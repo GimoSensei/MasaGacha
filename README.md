@@ -1,0 +1,2 @@
+# MasaGacha
+Eigo Gacha
